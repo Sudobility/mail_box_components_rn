@@ -39,8 +39,10 @@ export const HEROICON_NAMES = [
   'MegaphoneIcon',
   'EyeSlashIcon',
   'PaperClipIcon',
+  'CurrencyDollarIcon',
   'StarIconSolid',
   'CheckIconSolid',
   'CheckCircleIconSolid',
   'ExclamationTriangleIconSolid',
+  'CurrencyDollarIconSolid',
 ] as const;

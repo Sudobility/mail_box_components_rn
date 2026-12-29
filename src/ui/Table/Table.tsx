@@ -74,7 +74,9 @@ export interface TableProps<T> {
  * />
  * ```
  */
-export function Table<T extends Record<string, unknown>>({
+// Web's constraint, so one row type fits both: an interface row (no index
+// signature) satisfies Record<string, any> but not Record<string, unknown>.
+export function Table<T extends Record<string, any>>({
   columns,
   data,
   keyExtractor,

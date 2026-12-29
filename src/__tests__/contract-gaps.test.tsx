@@ -167,3 +167,14 @@ describe('Row and Column children', () => {
     expect(screen.getByTestId('col')).toBeTruthy();
   });
 });
+
+describe('Text aria-label', () => {
+  it('names the text by its label instead of the visible text', () => {
+    render(
+      <Text role='status' aria-label='Loading balance'>
+        ...
+      </Text>
+    );
+    expect(screen.getByLabelText('Loading balance')).toBeTruthy();
+  });
+});

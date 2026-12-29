@@ -44,6 +44,11 @@ export interface TextProps {
   /** Announces changes to the text to assistive technology. */
   'aria-live'?: 'off' | 'polite' | 'assertive';
   /**
+   * The name assistive technology reads instead of the visible text (a
+   * loading placeholder's "..." announced as "Loading balance").
+   */
+  'aria-label'?: string;
+  /**
    * Web only (the HTML element rendered); accepted so shared code can pass
    * it, and ignored: React Native has one text element.
    */
@@ -96,6 +101,7 @@ export const Text: React.FC<TextProps> = ({
   selectable,
   role,
   'aria-live': ariaLive,
+  'aria-label': ariaLabel,
   className,
 }) => {
   return (
@@ -112,6 +118,7 @@ export const Text: React.FC<TextProps> = ({
       selectable={selectable}
       role={role}
       aria-live={ariaLive}
+      aria-label={ariaLabel}
     >
       {children}
     </RNText>
