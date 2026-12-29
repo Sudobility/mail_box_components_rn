@@ -18,6 +18,10 @@ import { designTokens } from '@sudobility/design';
 import { Button } from '../Button';
 import type { ButtonProps } from '../Button';
 import { pressProps } from '../../lib/a11y';
+import {
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../../lib/web-events';
 
 const { typography } = designTokens;
 
@@ -33,7 +37,10 @@ const { typography } = designTokens;
 export interface FormModalAction {
   /** Button text, also its accessible name unless `accessibilityLabel` overrides it. */
   label: string;
-  onPress: () => void;
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
+  onPress?: () => void;
   /** Defaults to `'primary'` for the last action and `'ghost'` for the others. */
   variant?: ButtonProps['variant'];
   disabled?: boolean;
@@ -45,8 +52,10 @@ export interface FormModalAction {
 
 /** Props for the {@link FormModal} component. */
 export interface FormModalProps {
-  /** Whether the modal is visible. */
-  visible: boolean;
+  /** Whether the modal is open (the web name). */
+  open?: boolean;
+  /** @deprecated Use `open`. Removed in the next release. */
+  visible?: boolean;
   /** Title shown in the top bar. */
   title: string;
   /** Called when the user cancels (top-bar close button, overlay press on desktop, or hardware back). */
@@ -134,7 +143,7 @@ export const FormModal: React.FC<FormModalProps> = props => {
   const presentation = presentationFor(useFormFactor());
   return (
     <ModalHost
-      visible={props.visible}
+      visible={props.open ?? props.visible ?? false}
       // A full-screen panel comes up from the bottom like a native modal; a
       // dialog fades, since sliding a whole overlay up reads wrong.
       animationType={presentation === 'fullScreen' ? 'slide' : 'fade'}
@@ -325,6 +334,7 @@ function FormModalContent({
               action.variant ??
               (index === actions.length - 1 ? 'primary' : 'ghost')
             }
+            onClick={action.onClick}
             onPress={action.onPress}
             disabled={action.disabled || action.loading}
             loading={action.loading ?? false}

@@ -70,6 +70,21 @@ describe('Toast', () => {
     expect(onAction).toHaveBeenCalledTimes(1);
   });
 
+  it('calls the action onClick with a web-style click event', () => {
+    const onClick = jest.fn();
+    const toastWithAction: ToastMessage = {
+      ...baseToast,
+      action: { label: 'Undo', onClick },
+    };
+    render(<Toast toast={toastWithAction} onRemove={jest.fn()} />);
+    act(() => {
+      jest.runAllTimers();
+    });
+    fireEvent.press(screen.getByText('Undo'));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onClick.mock.calls[0][0].type).toBe('click');
+  });
+
   it('renders with different variants without crashing', () => {
     const variants = [
       'default',

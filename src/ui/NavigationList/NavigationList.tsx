@@ -3,6 +3,8 @@ import { View, Text, Pressable } from 'react-native';
 import { cn } from '../../lib/utils';
 import { designTokens } from '@sudobility/design';
 import { pressProps } from '../../lib/a11y';
+import { useIconColor } from '../../lib/icon-color';
+import { renderIcon, type IconLike } from '../../lib/web-content';
 
 const { typography } = designTokens;
 
@@ -13,8 +15,8 @@ export interface NavigationItem {
   label: string;
   /** Optional description/subtitle */
   description?: string;
-  /** Icon component or element */
-  icon: React.ReactNode;
+  /** Icon: a component (`HomeIcon`, as on web) or an element. */
+  icon: IconLike;
   /** Path or identifier for selection */
   path: string;
   /** Optional badge count */
@@ -69,6 +71,8 @@ export const NavigationList: React.FC<NavigationListProps> = ({
   variant = 'default',
   className,
 }) => {
+  const primaryColor = useIconColor('primary');
+  const mutedColor = useIconColor('mutedForeground');
   const containerClass = variant === 'compact' ? 'gap-1' : 'gap-0';
 
   return (
@@ -103,7 +107,10 @@ export const NavigationList: React.FC<NavigationListProps> = ({
             accessibilityHint={item.description}
           >
             <View className='w-5 h-5 mt-0.5 mr-3 flex-shrink-0'>
-              {item.icon}
+              {renderIcon(item.icon, {
+                size: 20,
+                color: isSelected ? primaryColor : mutedColor,
+              })}
             </View>
             <View className='flex-1 min-w-0'>
               <View className='flex-row items-center'>

@@ -45,6 +45,18 @@ describe('MasterDetailLayout', () => {
     expect(screen.getByText('detail-body')).toBeTruthy();
   });
 
+  it('[web names masterContent/detailContent] keeps both columns when it is wider than the breakpoint', () => {
+    render(
+      <MasterDetailLayout
+        masterContent={<Master />}
+        detailContent={<Detail />}
+      />
+    );
+    layout(1024);
+    expect(screen.getByText('wide')).toBeTruthy();
+    expect(screen.getByText('detail-body')).toBeTruthy();
+  });
+
   it('drills in when narrow: the master alone, the detail pushed on a row press, then back', () => {
     render(<MasterDetailLayout master={<Master />} detail={<Detail />} />);
     layout(390);

@@ -8,7 +8,7 @@ import { Text } from '../Text';
 const ICON_SIZE = 22;
 
 export interface TabSidebarItem {
-  /** A stable key, and the name handed back to `onTabPress`. */
+  /** A stable key, and the name handed back to `onTabClick`. */
   name: string;
   /** The label under the icon, and the item's accessibility label. */
   label: string;
@@ -30,7 +30,9 @@ export interface TabSidebarProps {
   /** The `name` of the tab currently showing. */
   activeName: string;
   /** A tab was chosen; its `name` is passed. */
-  onTabPress: (name: string) => void;
+  onTabClick?: (name: string) => void;
+  /** @deprecated Use `onTabClick`. Removed in the next release. */
+  onTabPress?: (name: string) => void;
 }
 
 /**
@@ -49,7 +51,12 @@ export interface TabSidebarProps {
  * drawn only on a desktop, and react-native-macos / windows are where NativeWind
  * is least reliable, so the geometry is stated outright.
  */
-export function TabSidebar({ tabs, activeName, onTabPress }: TabSidebarProps) {
+export function TabSidebar({
+  tabs,
+  activeName,
+  onTabClick,
+  onTabPress,
+}: TabSidebarProps) {
   const card = useThemeColor('card');
   const border = useThemeColor('border');
   const primary = useThemeColor('primary');
@@ -72,7 +79,10 @@ export function TabSidebar({ tabs, activeName, onTabPress }: TabSidebarProps) {
             accessibilityRole='button'
             accessibilityLabel={tab.label}
             accessibilityState={{ selected: focused }}
-            {...pressProps(() => onTabPress(tab.name))}
+            {...pressProps(() => {
+              onTabClick?.(tab.name);
+              onTabPress?.(tab.name);
+            })}
             style={styles.tabItem}
           >
             {/*

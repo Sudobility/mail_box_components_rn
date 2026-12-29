@@ -1,123 +1,219 @@
 /**
+ * Types for the ratelimit bundle: the web `@sudobility/components/ratelimit` API,
+ * word for word (plan decision 1). Colours and sizes stay props; RN draws them
+ * with semantic tokens. Primitives only, no external dependencies.
+ */
+
+// =============================================================================
+// UsageDashboard Types
+// =============================================================================
+
+/**
  * Color variants for usage bars
  */
-export type UsageBarColor =
-  'green' | 'yellow' | 'orange' | 'red' | 'blue' | 'gray';
+export type UsageBarColor = 'blue' | 'green' | 'yellow' | 'red' | 'purple';
 
 /**
  * Configuration for a single usage bar
  */
 export interface UsageBarConfig {
-  /** Label for the usage bar (e.g., "Hourly", "Daily", "Monthly") */
+  /** Period label (e.g., "Hourly", "Daily", "Monthly") */
   label: string;
   /** Current usage count */
-  current: number;
-  /** Maximum limit for this period */
-  limit: number;
-  /** Optional icon name to display */
-  icon?: string;
-  /** Optional override for the bar color */
-  colorOverride?: UsageBarColor;
-  /** Optional subtitle text */
-  subtitle?: string;
+  used: number;
+  /** Limit for this period (null = unlimited) */
+  limit: number | null;
+  /** Optional color variant */
+  color?: UsageBarColor;
+  /** When this counter resets (ISO 8601 string) */
+  resetsAt?: string;
 }
 
 /**
- * Props for the UsageDashboard component
+ * Labels for UsageDashboard localization
+ */
+export interface UsageDashboardLabels {
+  /** Dashboard title */
+  title?: string;
+  /** Label for "used" count */
+  usedLabel?: string;
+  /** Label for "limit" */
+  limitLabel?: string;
+  /** Text to show for unlimited */
+  unlimitedLabel?: string;
+  /** Label for remaining count */
+  remainingLabel?: string;
+  /** Label prefix for reset time (e.g., "Resets") */
+  resetsLabel?: string;
+}
+
+/** Tracking data for UsageDashboard actions */
+export interface UsageDashboardTrackingData {
+  action: 'upgrade_click';
+  trackingLabel?: string;
+  componentName?: string;
+}
+
+/**
+ * Props for UsageDashboard component
  */
 export interface UsageDashboardProps {
-  /** Array of usage bar configurations to display */
-  bars: UsageBarConfig[];
-  /** Optional title for the dashboard */
-  title?: string;
-  /** Optional subtitle for the dashboard */
-  subtitle?: string;
-  /** Whether to show percentage labels */
-  showPercentage?: boolean;
-  /** Whether to show the remaining count */
-  showRemaining?: boolean;
-  /** Optional callback when a bar is pressed */
-  onBarPress?: (bar: UsageBarConfig, index: number) => void;
-  /** Additional class names */
+  /** Array of usage bars to display */
+  usageBars: UsageBarConfig[];
+  /** Current tier display name */
+  currentTierName?: string;
+  /** Labels for localization */
+  labels?: UsageDashboardLabels;
+  /** Callback when upgrade is clicked (shows upgrade button if provided) */
+  onUpgradeClick?: () => void;
+  /** Upgrade button label */
+  upgradeButtonLabel?: string;
+  /** Additional CSS classes */
   className?: string;
+  /** Show percentage text on bars */
+  showPercentage?: boolean;
+  /** Show remaining count */
+  showRemaining?: boolean;
+  /** Optional tracking callback */
+  onTrack?: (data: UsageDashboardTrackingData) => void;
+  /** Optional tracking label */
+  trackingLabel?: string;
+  /** Optional component name for tracking */
+  componentName?: string;
 }
 
+// =============================================================================
+// TierComparisonTable Types
+// =============================================================================
+
 /**
- * Data for displaying tier information
+ * Display data for a single tier
  */
 export interface TierDisplayData {
-  /** Name of the tier (e.g., "Free", "Pro", "Enterprise") */
+  /** Tier identifier */
+  id: string;
+  /** Display name */
   name: string;
-  /** Hourly limit for this tier */
-  hourlyLimit: number;
-  /** Daily limit for this tier */
-  dailyLimit: number;
-  /** Monthly limit for this tier */
-  monthlyLimit: number;
-  /** Optional price string */
-  price?: string;
-  /** Whether this is the current tier */
+  /** Hourly limit (null = unlimited) */
+  hourlyLimit: number | null;
+  /** Daily limit (null = unlimited) */
+  dailyLimit: number | null;
+  /** Monthly limit (null = unlimited) */
+  monthlyLimit: number | null;
+  /** Whether this is the current user's tier */
   isCurrent?: boolean;
-  /** Whether this tier is recommended */
-  isRecommended?: boolean;
-  /** Optional description */
-  description?: string;
-  /** Optional additional features list */
-  features?: string[];
+  /** Whether to highlight this tier */
+  isHighlighted?: boolean;
 }
 
 /**
- * Props for the TierComparisonTable component
+ * Labels for TierComparisonTable localization
+ */
+export interface TierComparisonLabels {
+  /** Table title */
+  title?: string;
+  /** Header for tier column */
+  tierHeader?: string;
+  /** Header for hourly column */
+  hourlyHeader?: string;
+  /** Header for daily column */
+  dailyHeader?: string;
+  /** Header for monthly column */
+  monthlyHeader?: string;
+  /** Text for unlimited values */
+  unlimitedLabel?: string;
+  /** Badge text for current tier */
+  currentTierBadge?: string;
+}
+
+/** Tracking data for TierComparisonTable actions */
+export interface TierComparisonTableTrackingData {
+  action: 'tier_select';
+  trackingLabel?: string;
+  componentName?: string;
+}
+
+/**
+ * Props for TierComparisonTable component
  */
 export interface TierComparisonTableProps {
-  /** Array of tiers to compare */
+  /** Array of tiers to display */
   tiers: TierDisplayData[];
-  /** Optional title for the table */
-  title?: string;
+  /** Labels for localization */
+  labels?: TierComparisonLabels;
   /** Callback when a tier is selected */
-  onTierSelect?: (tier: TierDisplayData) => void;
-  /** Whether to highlight the current tier */
-  highlightCurrent?: boolean;
-  /** Whether to show the price column */
-  showPrice?: boolean;
-  /** Additional class names */
+  onTierSelect?: (tierId: string) => void;
+  /** Additional CSS classes */
   className?: string;
+  /** Custom number formatter (e.g., 1000 -> "1,000") */
+  formatNumber?: (n: number) => string;
+  /** Optional tracking callback */
+  onTrack?: (data: TierComparisonTableTrackingData) => void;
+  /** Optional tracking label */
+  trackingLabel?: string;
+  /** Optional component name for tracking */
+  componentName?: string;
 }
 
+// =============================================================================
+// UsageHistoryChart Types
+// =============================================================================
+
 /**
- * Data for a single history entry
+ * A single history entry for chart visualization
  */
 export interface HistoryEntryData {
-  /** Timestamp or label for this entry */
-  timestamp: string | Date;
-  /** Usage value at this point */
-  value: number;
-  /** Optional limit value for comparison */
-  limit?: number;
-  /** Optional label override */
-  label?: string;
+  /** Period start timestamp (ISO 8601 string) */
+  periodStart: string;
+  /** Period end timestamp (ISO 8601 string) */
+  periodEnd: string;
+  /** Request count in this period */
+  requestCount: number;
+  /** Limit for this period (null = unlimited) */
+  limit: number | null;
 }
 
 /**
- * Props for the UsageHistoryChart component
+ * Period type for chart display
+ */
+export type PeriodType = 'hour' | 'day' | 'month';
+
+/**
+ * Labels for UsageHistoryChart localization
+ */
+export interface UsageHistoryLabels {
+  /** Chart title */
+  title?: string;
+  /** Label for requests axis/legend */
+  requestsLabel?: string;
+  /** Label for limit line legend */
+  limitLabel?: string;
+  /** Label for period axis */
+  periodLabel?: string;
+  /** Text when no data available */
+  noDataLabel?: string;
+}
+
+/**
+ * Props for UsageHistoryChart component
  */
 export interface UsageHistoryChartProps {
-  /** Array of history entries to display */
-  data: HistoryEntryData[];
-  /** Title for the chart */
-  title?: string;
-  /** Height of the chart area */
+  /** History entries to display */
+  entries: HistoryEntryData[];
+  /** Period type for labeling */
+  periodType: PeriodType;
+  /** Labels for localization */
+  labels?: UsageHistoryLabels;
+  /** Chart height in pixels */
   height?: number;
-  /** Color for the usage line/bars */
-  color?: UsageBarColor;
-  /** Whether to show the limit line */
-  showLimit?: boolean;
-  /** Whether to show data point labels */
-  showLabels?: boolean;
-  /** Display mode: 'line' or 'bar' */
-  mode?: 'line' | 'bar';
-  /** Callback when a data point is pressed */
-  onDataPointPress?: (entry: HistoryEntryData, index: number) => void;
-  /** Additional class names */
+  /** Additional CSS classes */
   className?: string;
+  /** Custom date formatter */
+  formatDate?: (date: string, periodType: PeriodType) => string;
+  /** Line color (any CSS/RN color). Default: the theme's `primary`. */
+  barColor?: string;
+  /** Limit line color (any CSS/RN color). Default: the theme's `destructive`. */
+  limitLineColor?: string;
+  /** Show limit line on chart */
+  showLimitLine?: boolean;
 }

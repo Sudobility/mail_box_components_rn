@@ -1,11 +1,16 @@
 import React from 'react';
 import { View, Text, Pressable, Image } from 'react-native';
-import type { StyleProp, ViewStyle } from 'react-native';
+import type { GestureResponderEvent, StyleProp, ViewStyle } from 'react-native';
 import { colors } from '@sudobility/design';
 import type { EntityWithRole } from '@sudobility/types';
 import { cn, pressProps } from '../index';
 import { BuildingOffice2Icon, UserIcon } from './icons';
 import { RoleBadge, splitBadgeClasses } from './RoleBadge';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../index';
 
 /** Tracking data for EntityCard actions */
 export interface EntityCardTrackingData {
@@ -19,7 +24,9 @@ export interface EntityCardProps {
   entity: EntityWithRole;
   /** Whether this is the currently selected entity */
   isSelected?: boolean;
-  /** Press handler; without one the card is not interactive */
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: () => void;
   /** Additional class names */
   className?: string;
@@ -50,6 +57,7 @@ const organizationAvatar = splitBadgeClasses(
 export const EntityCard: React.FC<EntityCardProps> = ({
   entity,
   isSelected = false,
+  onClick,
   onPress,
   className,
   style,
@@ -61,26 +69,28 @@ export const EntityCard: React.FC<EntityCardProps> = ({
   const isPersonal = entity.entityType === 'personal';
   const Icon = isPersonal ? UserIcon : BuildingOffice2Icon;
 
-  const handlePress = () => {
+  const interactive = Boolean(onClick || onPress);
+
+  const handlePress = (event: GestureResponderEvent) => {
     onTrack?.({ action: 'click', trackingLabel, componentName });
-    onPress?.();
+    pressHandler(onClick, onPress)?.(event);
   };
 
   return (
     <Pressable
-      {...pressProps(onPress ? handlePress : undefined, !onPress)}
-      disabled={!onPress}
+      {...pressProps(interactive ? handlePress : undefined, !interactive)}
+      disabled={!interactive}
       className={cn(
         'rounded-lg border p-4',
-        onPress && 'active:opacity-80',
+        interactive && 'active:opacity-80',
         isSelected ? 'border-primary bg-primary/5' : 'border-border bg-card',
         className
       )}
       style={style}
       testID={testID}
-      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityRole={interactive ? 'button' : undefined}
       accessibilityLabel={`${entity.displayName}, ${entity.userRole}`}
-      accessibilityState={{ selected: isSelected, disabled: !onPress }}
+      accessibilityState={{ selected: isSelected, disabled: !interactive }}
     >
       <View className='flex-row items-start gap-3'>
         {/* Avatar/Icon */}

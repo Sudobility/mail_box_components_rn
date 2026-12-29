@@ -4,13 +4,20 @@ import { View, Text, Pressable, ScrollView } from 'react-native';
 import { cn } from '../../lib/utils';
 import { designTokens } from '@sudobility/design';
 import { pressProps } from '../../lib/a11y';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../../lib/web-events';
 
 const { typography } = designTokens;
 
 export interface BreadcrumbItem {
   /** Item label */
   label: string;
-  /** Press handler (for navigation) */
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: () => void;
   /** Icon to display before label */
   icon?: React.ReactNode;
@@ -41,8 +48,8 @@ export interface BreadcrumbProps {
  * ```tsx
  * <Breadcrumb
  *   items={[
- *     { label: 'Home', onPress: () => navigate('/') },
- *     { label: 'Products', onPress: () => navigate('/products') },
+ *     { label: 'Home', onClick: () => navigate('/') },
+ *     { label: 'Products', onClick: () => navigate('/products') },
  *     { label: 'Item', isCurrent: true }
  *   ]}
  * />
@@ -113,10 +120,10 @@ export const Breadcrumb: React.FC<BreadcrumbProps> = ({
     }
 
     // Render pressable item
-    if (item.onPress) {
+    if (item.onClick || item.onPress) {
       return (
         <Pressable
-          {...pressProps(item.onPress)}
+          {...pressProps(pressHandler(item.onClick, item.onPress))}
           className='flex-row items-center gap-1.5 active:opacity-70'
           accessibilityRole='link'
         >

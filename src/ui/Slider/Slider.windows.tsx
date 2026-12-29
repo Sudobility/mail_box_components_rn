@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { cn } from '../../lib/utils';
 import { useThemeColor } from '../../lib/theme-color';
 import type { SliderProps } from './Slider';
+import { sliderChange } from './Slider.shared';
 import NativeSlider from './MoosiacNativeSliderNativeComponent';
 
 /** Native Windows Fabric slider, rendered by Windows Composition. */
@@ -11,6 +12,7 @@ export const Slider: React.FC<SliderProps> = ({
   min = 0,
   max = 1,
   step = 0,
+  onChange,
   onValueChange,
   onSlidingComplete,
   disabled = false,
@@ -18,6 +20,7 @@ export const Slider: React.FC<SliderProps> = ({
   accessibilityLabel,
   thumbStyle = 'default',
 }) => {
+  const handleChange = sliderChange(onChange, onValueChange);
   const nativeMax = max > min ? max : min + 1;
   const safeValue = Math.min(nativeMax, Math.max(min, value));
   const fillColor = useThemeColor('primary');
@@ -43,7 +46,7 @@ export const Slider: React.FC<SliderProps> = ({
           max: 100,
           now: Math.round(((safeValue - min) / (nativeMax - min)) * 100),
         }}
-        onValueChange={event => onValueChange?.(event.nativeEvent.value)}
+        onValueChange={event => handleChange?.(event.nativeEvent.value)}
         onSlidingComplete={event =>
           onSlidingComplete?.(event.nativeEvent.value)
         }

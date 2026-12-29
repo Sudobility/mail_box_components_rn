@@ -59,6 +59,14 @@ describe('Badge', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it('calls onClick with a web-style click event', () => {
+    const onClick = jest.fn();
+    render(<Badge onClick={onClick}>Clickable</Badge>);
+    fireEvent.press(screen.getByRole('button'));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onClick.mock.calls[0][0].type).toBe('click');
+  });
+
   it('does not have button role when onPress is not provided', () => {
     render(<Badge>Static</Badge>);
     expect(screen.queryByRole('button')).toBeNull();

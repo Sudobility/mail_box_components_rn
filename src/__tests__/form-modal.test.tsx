@@ -53,6 +53,23 @@ describe('FormModal footer', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it('calls an action onClick with a web-style click event', () => {
+    const onClick = jest.fn();
+    const { getByText } = render(
+      <FormModal
+        visible
+        title='T'
+        onClose={jest.fn()}
+        actions={[{ label: 'Next', onClick }]}
+      >
+        <Text>body</Text>
+      </FormModal>
+    );
+    fireEvent.press(getByText('Next'));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onClick.mock.calls[0][0].type).toBe('click');
+  });
+
   it('renders no bottom bar at all for an empty actions list', () => {
     const { queryByText } = render(
       <FormModal
@@ -221,5 +238,22 @@ describe('FormModal while saving', () => {
 
   it('ignores a system dismiss request while a save is in flight', () => {
     expect(requestClose(true)).not.toHaveBeenCalled();
+  });
+});
+
+describe('FormModal open (the web name)', () => {
+  it('shows with open and stays hidden without it', () => {
+    const { queryByText, rerender } = render(
+      <FormModal open={false} title='Web' onClose={jest.fn()}>
+        <Text>body</Text>
+      </FormModal>
+    );
+    expect(queryByText('body')).toBeNull();
+    rerender(
+      <FormModal open title='Web' onClose={jest.fn()}>
+        <Text>body</Text>
+      </FormModal>
+    );
+    expect(queryByText('body')).toBeTruthy();
   });
 });

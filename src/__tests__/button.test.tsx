@@ -45,6 +45,45 @@ describe('Button', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it('calls onClick with a web-style event', () => {
+    const onClick = jest.fn();
+    render(<Button onClick={onClick}>Click</Button>);
+    fireEvent.press(screen.getByRole('button'), {
+      nativeEvent: { pageX: 12, pageY: 34 },
+    });
+    expect(onClick).toHaveBeenCalledTimes(1);
+    const event = onClick.mock.calls[0][0];
+    expect(event.type).toBe('click');
+    expect(event.clientX).toBe(12);
+    expect(event.clientY).toBe(34);
+    expect(typeof event.preventDefault).toBe('function');
+  });
+
+  it('calls onClick before the deprecated onPress', () => {
+    const order: string[] = [];
+    render(
+      <Button
+        onClick={() => order.push('click')}
+        onPress={() => order.push('press')}
+      >
+        Click
+      </Button>
+    );
+    fireEvent.press(screen.getByRole('button'));
+    expect(order).toEqual(['click', 'press']);
+  });
+
+  it('does not call onClick when disabled', () => {
+    const onClick = jest.fn();
+    render(
+      <Button onClick={onClick} disabled>
+        Click
+      </Button>
+    );
+    fireEvent.press(screen.getByRole('button'));
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
   it('does not call onPress when disabled', () => {
     const onPress = jest.fn();
     render(

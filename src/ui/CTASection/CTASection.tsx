@@ -3,12 +3,19 @@ import { View, Text, Pressable } from 'react-native';
 import { cn } from '../../lib/utils';
 import { designTokens } from '@sudobility/design';
 import { pressProps } from '../../lib/a11y';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../../lib/web-events';
 
 export interface CTAButton {
   /** Button label */
   label: string;
-  /** Press handler */
-  onPress: () => void;
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
+  onPress?: () => void;
   /** Button variant */
   variant?: 'primary' | 'secondary' | 'outline';
 }
@@ -45,8 +52,8 @@ export interface CTASectionProps {
  * <CTASection
  *   title="Ready to get started?"
  *   description="Join thousands of users today."
- *   primaryButton={{ label: 'Sign Up', onPress: handleSignUp }}
- *   secondaryButton={{ label: 'Learn More', onPress: handleLearnMore }}
+ *   primaryButton={{ label: 'Sign Up', onClick: handleSignUp }}
+ *   secondaryButton={{ label: 'Learn More', onClick: handleLearnMore }}
  * />
  * ```
  */
@@ -116,7 +123,7 @@ export const CTASection: React.FC<CTASectionProps> = ({
 
   const renderButton = (button: CTAButton, isPrimary: boolean) => (
     <Pressable
-      {...pressProps(button.onPress)}
+      {...pressProps(pressHandler(button.onClick, button.onPress))}
       className={cn(
         'px-6 py-3 rounded-lg',
         isPrimary ? 'bg-background' : surface.ghost

@@ -36,8 +36,20 @@ export (`src/index.ts`). This is one library, not a monorepo of sub-packages.
 - **Each component is `src/ui/ComponentName/{ComponentName.tsx, index.ts}`**,
   re-exported from `src/index.ts`; cross-platform logic in a `*.shared.ts`.
   Every component takes `className?`, extends the matching RN base props, and
-  exports its `*Props`. Use `Pressable` (not `TouchableOpacity`), `onPress`
-  (not `onClick`), RN accessibility props (not ARIA).
+  exports its `*Props`. Use `Pressable` (not `TouchableOpacity`) and RN
+  accessibility props (not ARIA).
+- **Handler props use the web's names and signatures** (plan
+  `~/projects/sudobility/plans/ui.md`, decisions 3, 4, 13): `onClick`, not
+  `onPress`; `onChange`, not `onChangeText`/`onValueChange`; `on<X>Click`, not
+  `on<X>Press`. Where the web component passes a DOM event, the RN one passes
+  the web-style event built by `lib/web-events` (`pressHandler`,
+  `pointerHandler`, `changeHandler`; text fields spread `useWebTextInput` from
+  `lib/web-text-input`); where web passes a plain value
+  (`SearchInput.onChange(query)`), RN passes the same value. The RN names stay
+  as `@deprecated` aliases for one release, called after the web handler.
+  Follow-up behaviour (navigate, close a menu) goes in `onPressed`, so
+  `e.preventDefault()` cancels it as on web. (`pressProps` below still takes
+  the combined handler: `pressProps(pressHandler(onClick, onPress), disabled)`.)
 
 ## Cross-cutting rules (each pinned by a test; do not relearn them)
 
@@ -89,6 +101,14 @@ export (`src/index.ts`). This is one library, not a monorepo of sub-packages.
   defaulted `disableFullscreenUI?`. `__tests__/text-input-defaults.test.tsx`
   fails on a bare `<TextInput>` in `src/ui`. Domain bundles write the prop
   literally (they resolve this package from npm, not source).
+
+- **Master/detail navigation is `MasterDetailLayout`'s navigator form**
+  (`masterScreens`/`detailScreens`, `MasterDetailNavigator.tsx`): wide, two
+  independent stacks (split view controller); narrow, one stack nested in the
+  host navigator so its linking reaches the screens. Screens choose with
+  `useMasterDetail().showDetail({ name, params })` and highlight with
+  `selected`. Apps use it instead of hand-built split views (plan decision 19).
+  The content form (`masterContent`/`detailContent`) is the web's API.
 
 ## Build / packaging
 

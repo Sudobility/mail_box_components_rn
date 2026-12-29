@@ -47,6 +47,14 @@ describe('EntityCard', () => {
     });
   });
 
+  it('calls onClick with a web-style click event', () => {
+    const onClick = jest.fn();
+    render(<EntityCard entity={organization} onClick={onClick} />);
+    fireEvent.press(screen.getByLabelText('Acme Corp, manager'));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onClick.mock.calls[0][0].type).toBe('click');
+  });
+
   it('is not a button, and tracks nothing, without onPress', () => {
     const onTrack = jest.fn();
     render(<EntityCard entity={organization} onTrack={onTrack} />);

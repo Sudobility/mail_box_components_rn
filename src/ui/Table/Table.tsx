@@ -3,6 +3,7 @@ import { View, Text, ScrollView, Pressable } from 'react-native';
 import { cn } from '../../lib/utils';
 import { ui, designTokens } from '@sudobility/design';
 import { pressProps } from '../../lib/a11y';
+import { toDimension } from '../../lib/web-content';
 
 export interface TableColumn<T> {
   /** Column key */
@@ -11,8 +12,8 @@ export interface TableColumn<T> {
   label: React.ReactNode;
   /** Render cell content */
   render?: (row: T, index: number) => React.ReactNode;
-  /** Column width */
-  width?: number;
+  /** Column width: points, or a web length (`'120px'`, `'25%'`, `'8rem'`). */
+  width?: number | string;
   /** Sortable column */
   sortable?: boolean;
   /** Align content */
@@ -34,6 +35,8 @@ export interface TableProps<T> {
   /** Sort handler */
   onSort?: (column: string) => void;
   /** Row click handler */
+  onRowClick?: (row: T, index: number) => void;
+  /** @deprecated Use `onRowClick`. Removed in the next release. */
   onRowPress?: (row: T, index: number) => void;
   /** Striped rows */
   striped?: boolean;
@@ -65,7 +68,7 @@ export interface TableProps<T> {
  *   keyExtractor={(user) => user.id}
  *   sort={sort}
  *   onSort={handleSort}
- *   onRowPress={handleRowPress}
+ *   onRowClick={handleRowPress}
  * />
  * ```
  */
@@ -75,6 +78,7 @@ export function Table<T extends Record<string, unknown>>({
   keyExtractor,
   sort,
   onSort,
+  onRowClick,
   onRowPress,
   striped = false,
   compact = false,
@@ -117,7 +121,7 @@ export function Table<T extends Record<string, unknown>>({
                 compact ? 'px-3 py-2' : 'px-4 py-3',
                 bordered && 'border-r border-border last:border-r-0'
               )}
-              style={{ width: column.width }}
+              style={{ width: toDimension(column.width) }}
               accessibilityRole='button'
               accessibilityLabel={`Sort by ${column.label}`}
             >
@@ -160,14 +164,20 @@ export function Table<T extends Record<string, unknown>>({
             data.map((row, rowIndex) => (
               <Pressable
                 key={keyExtractor(row, rowIndex)}
-                {...pressProps(() => onRowPress?.(row, rowIndex), !onRowPress)}
-                disabled={!onRowPress}
+                {...pressProps(
+                  () => {
+                    onRowClick?.(row, rowIndex);
+                    onRowPress?.(row, rowIndex);
+                  },
+                  !(onRowClick || onRowPress)
+                )}
+                disabled={!(onRowClick || onRowPress)}
                 className={cn(
                   'flex-row',
                   'border-b border-border',
                   striped && rowIndex % 2 === 1 && ui.table.trAlt
                 )}
-                accessibilityRole={onRowPress ? 'button' : 'none'}
+                accessibilityRole={onRowClick || onRowPress ? 'button' : 'none'}
               >
                 {columns.map(column => (
                   <View
@@ -177,7 +187,7 @@ export function Table<T extends Record<string, unknown>>({
                       alignClasses[column.align || 'left'],
                       bordered && 'border-r border-border last:border-r-0'
                     )}
-                    style={{ width: column.width }}
+                    style={{ width: toDimension(column.width) }}
                   >
                     {column.render ? (
                       column.render(row, rowIndex)

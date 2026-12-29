@@ -3,14 +3,16 @@ import { useState, useCallback } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { cn } from '../../lib/utils';
 import { pressProps } from '../../lib/a11y';
+import { useIconColor } from '../../lib/icon-color';
+import { renderIcon, renderText, type IconLike } from '../../lib/web-content';
 
 export interface TreeNode {
   /** Node ID */
   id: string;
-  /** Node label */
-  label: string;
-  /** Node icon */
-  icon?: React.ReactNode;
+  /** Node label: text, or any node (as on web). */
+  label: React.ReactNode;
+  /** Node icon: a component (as on web) or an element. */
+  icon?: IconLike;
   /** Child nodes */
   children?: TreeNode[];
   /** Disabled state */
@@ -62,6 +64,7 @@ export const TreeView: React.FC<TreeViewProps> = ({
   showLines = false,
   className,
 }) => {
+  const iconColor = useIconColor('foreground');
   const [internalExpandedIds, setInternalExpandedIds] = useState<Set<string>>(
     new Set(defaultExpanded ? data.map(node => node.id) : [])
   );
@@ -143,19 +146,22 @@ export const TreeView: React.FC<TreeViewProps> = ({
           )}
 
           {/* Icon */}
-          {node.icon && (
-            <View className='w-4 h-4 flex-shrink-0'>{node.icon}</View>
+          {!!node.icon && (
+            <View className='w-4 h-4 flex-shrink-0'>
+              {renderIcon(node.icon, { size: 16, color: iconColor })}
+            </View>
           )}
 
           {/* Label */}
-          <Text
-            className={cn(
-              'flex-1 text-sm',
-              isSelected ? 'text-primary font-medium' : 'text-foreground'
+          <View className='flex-1'>
+            {renderText(
+              node.label,
+              cn(
+                'text-sm',
+                isSelected ? 'text-primary font-medium' : 'text-foreground'
+              )
             )}
-          >
-            {node.label}
-          </Text>
+          </View>
         </Pressable>
 
         {/* Children */}

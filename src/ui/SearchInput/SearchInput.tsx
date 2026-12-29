@@ -15,7 +15,9 @@ import { pressProps } from '../../lib/a11y';
 export interface SearchInputProps extends Omit<TextInputProps, 'onChange'> {
   /** Current search query */
   value?: string;
-  /** Callback when query changes */
+  /** Called with the new query, as on web. */
+  onChange?: (query: string) => void;
+  /** @deprecated Use `onChange`. Removed in the next release. */
   onChangeText?: (query: string) => void;
   /** Placeholder text */
   placeholder?: string;
@@ -44,12 +46,13 @@ export interface SearchInputProps extends Omit<TextInputProps, 'onChange'> {
  * ```tsx
  * <SearchInput
  *   placeholder="Search emails..."
- *   onChangeText={query => setSearchQuery(query)}
+ *   onChange={query => setSearchQuery(query)}
  * />
  * ```
  */
 export const SearchInput: React.FC<SearchInputProps> = ({
   value: controlledValue,
+  onChange,
   onChangeText,
   placeholder = 'Search...',
   autoFocus = false,
@@ -96,17 +99,19 @@ export const SearchInput: React.FC<SearchInputProps> = ({
       if (!isControlled) {
         setInternalValue(newValue);
       }
+      onChange?.(newValue);
       onChangeText?.(newValue);
     },
-    [onChangeText, isControlled]
+    [onChange, onChangeText, isControlled]
   );
 
   const handleClear = useCallback(() => {
     if (!isControlled) {
       setInternalValue('');
     }
+    onChange?.('');
     onChangeText?.('');
-  }, [onChangeText, isControlled]);
+  }, [onChange, onChangeText, isControlled]);
 
   return (
     <View className={cn('relative w-full', className)}>

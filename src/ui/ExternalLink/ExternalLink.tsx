@@ -4,6 +4,11 @@ import { Text, Pressable, Linking } from 'react-native';
 import { cn } from '../../lib/utils';
 import { textVariants } from '@sudobility/design';
 import { pressProps } from '../../lib/a11y';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../../lib/web-events';
 
 export interface ExternalLinkProps {
   /** Link URL */
@@ -20,7 +25,12 @@ export interface ExternalLinkProps {
   variant?: 'default' | 'primary' | 'muted';
   /** Additional className */
   className?: string;
-  /** Press handler (called before navigation) */
+  /**
+   * Called when pressed, with a web-style event. The URL then opens unless
+   * the handler calls `e.preventDefault()`.
+   */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: () => void;
 }
 
@@ -56,6 +66,7 @@ export const ExternalLink: React.FC<ExternalLinkProps> = ({
   size = 'md',
   variant = 'default',
   className,
+  onClick,
   onPress,
 }) => {
   // Size configurations
@@ -72,8 +83,7 @@ export const ExternalLink: React.FC<ExternalLinkProps> = ({
     muted: textVariants.link.muted(),
   };
 
-  const handlePress = useCallback(async () => {
-    onPress?.();
+  const openUrl = useCallback(async () => {
     try {
       const canOpen = await Linking.canOpenURL(href);
       if (canOpen) {
@@ -82,7 +92,14 @@ export const ExternalLink: React.FC<ExternalLinkProps> = ({
     } catch {
       // Failed to open URL
     }
-  }, [href, onPress]);
+  }, [href]);
+
+  // `e.preventDefault()` in `onClick` keeps the browser closed.
+  const handlePress = pressHandler(onClick, onPress, {
+    onPressed: () => {
+      void openUrl();
+    },
+  });
 
   return (
     <Pressable

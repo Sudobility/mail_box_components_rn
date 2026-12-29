@@ -3,19 +3,57 @@ import { View, StyleSheet } from 'react-native';
 import { cn } from '../../lib/utils';
 import { themeCached } from '../../lib/theme-cache';
 import { colors } from '@sudobility/design';
+import { useIconColor } from '../../lib/icon-color';
+import { renderIcon, type IconLike } from '../../lib/web-content';
 
 export interface GradientIconContainerProps {
-  /** Icon element */
-  children: React.ReactNode;
+  /** Icon, as on web: a component (`ShieldIcon`) or an element. */
+  icon?: IconLike;
+  /** Icon element (the earlier React Native form; `icon` takes it too). */
+  children?: React.ReactNode;
   /** Size variant */
   size?: 'sm' | 'md' | 'lg' | 'xl';
   /** Shape variant */
   shape?: 'square' | 'rounded' | 'circle';
-  /** Color variant */
-  variant?: 'blue' | 'purple' | 'green' | 'orange' | 'gray';
+  /**
+   * Color variant. The web names (`blue-purple`, `green-blue`, `orange-red`,
+   * `custom`) are drawn as the solid colour of their first stop.
+   */
+  variant?:
+    | 'blue-purple'
+    | 'green-blue'
+    | 'orange-red'
+    | 'gray'
+    | 'custom'
+    | 'blue'
+    | 'purple'
+    | 'green'
+    | 'orange';
+  /** With `variant='custom'`: the background classes (web: gradient classes). */
+  gradientClasses?: string;
   /** Additional className */
   className?: string;
+  /** Classes for the icon (web: on the icon component). */
+  iconClassName?: string;
 }
+
+/** The web variants, as the React Native solid colour that stands for each. */
+const WEB_VARIANT = {
+  'blue-purple': 'blue',
+  'green-blue': 'green',
+  'orange-red': 'orange',
+} as const;
+
+/** The theme colour an icon takes on each variant (web: its text class). */
+const ICON_TOKEN = {
+  blue: 'primaryForeground',
+  purple: 'accentForeground',
+  green: 'successForeground',
+  orange: 'warningForeground',
+  gray: 'foreground',
+} as const;
+
+const ICON_SIZE = { sm: 20, md: 24, lg: 32, xl: 40 } as const;
 
 /**
  * GradientIconContainer Component
@@ -58,12 +96,22 @@ const getGradientIconColors = themeCached((): Record<string, string> => {
 });
 
 export const GradientIconContainer: React.FC<GradientIconContainerProps> = ({
+  icon,
   children,
   size = 'md',
   shape = 'rounded',
   variant = 'blue',
+  gradientClasses,
   className,
+  iconClassName,
 }) => {
+  const solid =
+    variant === 'custom'
+      ? 'blue'
+      : variant in WEB_VARIANT
+        ? WEB_VARIANT[variant as keyof typeof WEB_VARIANT]
+        : (variant as keyof typeof ICON_TOKEN);
+  const iconColor = useIconColor(ICON_TOKEN[solid]);
   // Size configurations
   const sizeConfig = {
     sm: { container: 'w-10 h-10', icon: styles.iconSm },
@@ -90,11 +138,19 @@ export const GradientIconContainer: React.FC<GradientIconContainerProps> = ({
         'items-center justify-center',
         config.container,
         shapeClasses[shape],
-        variantClasses[variant],
+        variant === 'custom' && gradientClasses
+          ? gradientClasses
+          : variantClasses[solid],
         className
       )}
     >
-      <View style={config.icon}>{children}</View>
+      <View style={config.icon}>
+        {renderIcon(icon ?? children, {
+          className: iconClassName,
+          color: iconColor,
+          size: ICON_SIZE[size],
+        })}
+      </View>
     </View>
   );
 };

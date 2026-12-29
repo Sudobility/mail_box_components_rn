@@ -25,6 +25,9 @@ export interface PipelineViewProps {
   stages: PipelineStage[];
   pipelineName?: string;
   pipelineId?: string;
+  /** Called when pressed. */
+  onStageClick?: (stage: PipelineStage) => void;
+  /** @deprecated Use `onStageClick`. Removed in the next release. */
   onStagePress?: (stage: PipelineStage) => void;
   className?: string;
 }
@@ -88,6 +91,7 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
   stages,
   pipelineName,
   pipelineId,
+  onStageClick,
   onStagePress,
   className,
 }) => {
@@ -178,9 +182,12 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
 
             return (
               <View key={stage.id} className='flex-row items-center'>
-                {onStagePress ? (
+                {onStageClick || onStagePress ? (
                   <Pressable
-                    {...pressProps(() => onStagePress(stage))}
+                    {...pressProps(() => {
+                      onStageClick?.(stage);
+                      onStagePress?.(stage);
+                    })}
                     accessibilityRole='button'
                     accessibilityLabel={`${stage.name} - ${stage.status}`}
                   >

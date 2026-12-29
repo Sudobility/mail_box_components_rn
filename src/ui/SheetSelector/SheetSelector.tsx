@@ -29,8 +29,8 @@ const { typography } = designTokens;
 /** A single choice offered by {@link SheetSelector}. */
 export interface SheetSelectorOption {
   value: string;
-  /** Defaults to the value when omitted. */
-  label?: string;
+  /** Defaults to the value when omitted. Text, or any node (as on web). */
+  label?: React.ReactNode;
   disabled?: boolean;
   /**
    * Optional heading this option sits under. Consecutive options sharing a

@@ -86,6 +86,10 @@ jest.mock('@sudobility/components-rn', () => ({
     onAccessibilityTap:
       !onPress || disabled ? undefined : () => onPress(undefined),
   }),
+  // The web-style event helpers (`pressHandler`, …) are the real module: it
+  // imports nothing at run time, and a fake would let `onClick` tests pass
+  // against an event shape nothing ships.
+  ...jest.requireActual('./src/lib/web-events'),
 }));
 
 // Mock NativeWind

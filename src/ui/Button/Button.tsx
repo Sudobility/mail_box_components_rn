@@ -11,6 +11,13 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '../../lib/utils';
 import { touchSlop, type HitSlop } from '../../lib/touch-target';
 import { pressProps } from '../../lib/a11y';
+import { openUrl } from '../../lib/platform-services';
+import {
+  pointerHandler,
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../../lib/web-events';
 import { extractTextColorClasses } from '../../lib/text-color';
 
 /**
@@ -76,14 +83,35 @@ const buttonVariants = cva(
 export interface ButtonProps
   extends
     ButtonBaseProps,
-    Omit<PressableProps, 'children' | 'disabled'>,
+    Omit<
+      PressableProps,
+      'children' | 'disabled' | 'onPointerDown' | 'onPointerUp'
+    >,
     Omit<VariantProps<typeof buttonVariants>, 'variant' | 'size'> {
-  /** Callback when button is pressed */
+  /** Called when the button is pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** Called when a press starts, with a web-style event. */
+  onPointerDown?: WebEventHandler<WebPointerEvent>;
+  /** Called when a press ends, with a web-style event. */
+  onPointerUp?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: (event: GestureResponderEvent) => void;
+  /** @deprecated Use `onPointerDown`. Removed in the next release. */
+  onPressIn?: PressableProps['onPressIn'];
+  /** @deprecated Use `onPointerUp`. Removed in the next release. */
+  onPressOut?: PressableProps['onPressOut'];
   /** Accessibility label for screen readers */
   accessibilityLabel?: string;
   /** Additional text styles for the button text */
   textClassName?: string;
+  /**
+   * Makes the button a link, as on web (`<a href>`): a press opens the URL
+   * with the system after `onClick`, unless `onClick` called
+   * `preventDefault()`, and the button announces itself as a link.
+   */
+  href?: string;
+  /** Web only (`<a download>`); accepted for parity. */
+  download?: boolean;
 }
 
 /**
@@ -91,7 +119,7 @@ export interface ButtonProps
  *
  * @example
  * ```tsx
- * <Button variant="primary" onPress={() => console.log('pressed')}>
+ * <Button variant="primary" onClick={() => console.log('pressed')}>
  *   Press me
  * </Button>
  * ```
@@ -108,9 +136,16 @@ export const Button = React.forwardRef<
       size = 'default',
       disabled,
       loading,
+      onClick,
       onPress,
+      onPointerDown,
+      onPointerUp,
+      onPressIn,
+      onPressOut,
       accessibilityLabel,
       children,
+      href,
+      download: _download,
       ...props
     },
     ref
@@ -144,7 +179,19 @@ export const Button = React.forwardRef<
           written out here first; it is `pressProps` now because every other
           touchable in the package needs the same pair.
         */
-        {...pressProps(onPress, isDisabled)}
+        {...pressProps(
+          pressHandler(onClick, onPress, {
+            onPressed:
+              href === undefined
+                ? undefined
+                : () => {
+                    openUrl(href).catch(() => undefined);
+                  },
+          }),
+          isDisabled
+        )}
+        onPressIn={pointerHandler('pointerdown', onPointerDown, onPressIn)}
+        onPressOut={pointerHandler('pointerup', onPointerUp, onPressOut)}
         /*
           `sm` is 32pt tall and `icon` is 40 — both under the 44/48 both
           platforms ask for. The hit region is extended rather than the button,
@@ -176,7 +223,7 @@ export const Button = React.forwardRef<
         style={({ pressed }) =>
           pressed && !isDisabled ? PRESSED_STYLE : undefined
         }
-        accessibilityRole='button'
+        accessibilityRole={href === undefined ? 'button' : 'link'}
         accessibilityLabel={accessibilityLabel}
         accessibilityState={{ disabled: isDisabled }}
         {...props}

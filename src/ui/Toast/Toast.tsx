@@ -15,6 +15,11 @@ import { cn } from '../../lib/utils';
 import { themeCached } from '../../lib/theme-cache';
 import { colors, textVariants } from '@sudobility/design';
 import { pressProps } from '../../lib/a11y';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../../lib/web-events';
 
 // Split DS alert colors for RN (Views don't cascade text color)
 function splitAlertClasses(base: string, dark: string) {
@@ -60,15 +65,20 @@ export interface ToastMessage {
   duration?: number;
   action?: {
     label: string;
-    onPress: () => void;
+    /** Called when pressed, with a web-style event. */
+    onClick?: WebEventHandler<WebPointerEvent>;
+    /** @deprecated Use `onClick`. Removed in the next release. */
+    onPress?: () => void;
   };
 }
 
 export interface ToastProps {
   /** Toast message */
   toast: ToastMessage;
-  /** Remove toast handler */
-  onRemove: (id: string) => void;
+  /** Called when the toast is dismissed (the web name). */
+  onDismiss?: (id: string) => void;
+  /** @deprecated Use `onDismiss`. Removed in the next release. */
+  onRemove?: (id: string) => void;
 }
 
 /** Context value provided by ToastProvider for managing toast notifications. */
@@ -102,7 +112,11 @@ export const useToast = () => {
  *
  * Individual toast notification with variants and actions.
  */
-export const Toast: React.FC<ToastProps> = ({ toast, onRemove }) => {
+export const Toast: React.FC<ToastProps> = ({ toast, onDismiss, onRemove }) => {
+  const dismiss = (toastId: string) => {
+    onDismiss?.(toastId);
+    onRemove?.(toastId);
+  };
   const { id, title, description, variant = 'default', action } = toast;
   const slideAnim = useRef(new Animated.Value(-100)).current;
 
@@ -172,7 +186,10 @@ export const Toast: React.FC<ToastProps> = ({ toast, onRemove }) => {
           </Text>
         )}
         {action && (
-          <Pressable {...pressProps(action.onPress)} className='mt-2'>
+          <Pressable
+            {...pressProps(pressHandler(action.onClick, action.onPress))}
+            className='mt-2'
+          >
             <Text className='text-sm font-medium text-primary'>
               {action.label}
             </Text>
@@ -181,7 +198,7 @@ export const Toast: React.FC<ToastProps> = ({ toast, onRemove }) => {
       </View>
 
       <Pressable
-        {...pressProps(() => onRemove(id))}
+        {...pressProps(() => dismiss(id))}
         className='flex-shrink-0 p-1'
         accessibilityRole='button'
         accessibilityLabel='Close notification'
@@ -211,7 +228,7 @@ const ToastItem: React.FC<{
     }
   }, [toast.id, toast.duration, onRemove]);
 
-  return <Toast toast={toast} onRemove={onRemove} />;
+  return <Toast toast={toast} onDismiss={onRemove} />;
 };
 
 /**

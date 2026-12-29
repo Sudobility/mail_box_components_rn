@@ -3,6 +3,11 @@ import { View, Text, Pressable } from 'react-native';
 import { cn } from '../../lib/utils';
 import { designTokens } from '@sudobility/design';
 import { pressProps } from '../../lib/a11y';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../../lib/web-events';
 
 export type FeatureCardColor =
   | 'green'
@@ -33,7 +38,9 @@ export interface FeatureCardProps {
   isHighlight?: boolean;
   /** Optional CTA element */
   cta?: React.ReactNode;
-  /** Press handler */
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: () => void;
   /** Show colored left border */
   borderColor?: boolean;
@@ -67,6 +74,7 @@ export const FeatureCard: React.FC<FeatureCardProps> = ({
   color = 'blue',
   isHighlight = false,
   cta,
+  onClick,
   onPress,
   borderColor = false,
   className,
@@ -233,10 +241,10 @@ export const FeatureCard: React.FC<FeatureCardProps> = ({
     className
   );
 
-  if (onPress) {
+  if (onClick || onPress) {
     return (
       <Pressable
-        {...pressProps(onPress)}
+        {...pressProps(pressHandler(onClick, onPress))}
         className={baseClasses}
         accessibilityRole='button'
         accessibilityLabel={title}

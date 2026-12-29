@@ -1,14 +1,15 @@
 import * as React from 'react';
 import { useState, useRef, useEffect } from 'react';
-import { View, Text, Pressable, Animated } from 'react-native';
+import { View, Pressable, Animated } from 'react-native';
 import { ModalHost } from '../ModalHost';
 import { cn } from '../../lib/utils';
 import { designTokens } from '@sudobility/design';
 import { pressProps } from '../../lib/a11y';
+import { renderText } from '../../lib/web-content';
 
 export interface TooltipProps {
   /** Content to display in the tooltip */
-  content: string;
+  content: React.ReactNode;
   /** Children that trigger the tooltip */
   children: React.ReactNode;
   /** Tooltip placement */
@@ -131,7 +132,9 @@ export const Tooltip: React.FC<TooltipProps> = ({
   const getTooltipPosition = () => {
     const TOOLTIP_OFFSET = 8;
     const TOOLTIP_HEIGHT = 32; // Approximate
-    const TOOLTIP_WIDTH = content.length * 8; // Rough estimate
+    // Rough estimate: 8pt a character, or a typical width for other content.
+    const TOOLTIP_WIDTH =
+      typeof content === 'string' ? content.length * 8 : 160;
 
     switch (placement) {
       case 'top':
@@ -192,11 +195,10 @@ export const Tooltip: React.FC<TooltipProps> = ({
                 className
               )}
             >
-              <Text
-                className={`${designTokens.typography.size.xs} ${designTokens.typography.weight.medium} ${variantColors.text}`}
-              >
-                {content}
-              </Text>
+              {renderText(
+                content,
+                `${designTokens.typography.size.xs} ${designTokens.typography.weight.medium} ${variantColors.text}`
+              )}
             </View>
           </Animated.View>
         </Pressable>

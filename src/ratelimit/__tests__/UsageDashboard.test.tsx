@@ -1,131 +1,121 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react-native';
-import { UsageDashboard } from '../UsageDashboard';
-import { UsageBarConfig } from '../types';
+import { UsageDashboard, formatResetTime } from '../UsageDashboard';
+import type { UsageBarConfig } from '../types';
 
 jest.mock('../../index', () => ({
   // Both activation routes, as the real module returns them — a stub would
   // make this suite pass while macOS could not operate the component.
-  pressProps: function (onPress, disabled) {
-    return {
-      onPress: onPress,
-      onAccessibilityTap:
-        !onPress || disabled
-          ? undefined
-          : function () {
-              onPress(undefined);
-            },
-    };
-  },
+  pressProps: (onPress?: (e?: unknown) => unknown, disabled?: boolean) => ({
+    onPress,
+    onAccessibilityTap:
+      !onPress || disabled ? undefined : () => onPress(undefined),
+  }),
   cn: (...args: unknown[]) => args.filter(Boolean).join(' '),
 }));
 
-const sampleBars: UsageBarConfig[] = [
-  { label: 'Hourly', current: 50, limit: 100 },
-  { label: 'Daily', current: 800, limit: 1000, subtitle: 'Resets at midnight' },
-  { label: 'Monthly', current: 9500, limit: 10000, colorOverride: 'red' },
+const bars: UsageBarConfig[] = [
+  { label: 'Hourly', used: 50, limit: 100 },
+  { label: 'Daily', used: 950, limit: 1000 },
+  { label: 'Monthly', used: 1234, limit: null },
 ];
 
-describe('UsageDashboard', () => {
-  it('renders bar labels', () => {
-    render(<UsageDashboard bars={sampleBars} />);
+describe('UsageDashboard (web props)', () => {
+  it('renders the default title and each bar label', () => {
+    render(<UsageDashboard usageBars={bars} />);
+    expect(screen.getByText('Usage')).toBeTruthy();
     expect(screen.getByText('Hourly')).toBeTruthy();
     expect(screen.getByText('Daily')).toBeTruthy();
     expect(screen.getByText('Monthly')).toBeTruthy();
   });
 
-  it('renders title and subtitle', () => {
+  it('shows used / limit, percentage and remaining like the web', () => {
+    render(<UsageDashboard usageBars={[bars[0]]} />);
+    expect(screen.getByText('50 used / 100 limit')).toBeTruthy();
+    expect(screen.getByText('50%')).toBeTruthy();
+    expect(screen.getByText('50 remaining')).toBeTruthy();
+  });
+
+  it('shows an unlimited bar without percentage or remaining', () => {
+    render(<UsageDashboard usageBars={[bars[2]]} />);
+    expect(screen.getByText('1,234 used (Unlimited)')).toBeTruthy();
+    expect(screen.queryByText(/%$/)).toBeNull();
+    expect(screen.queryByText(/remaining/)).toBeNull();
+  });
+
+  it('takes localized labels and the current tier name', () => {
     render(
       <UsageDashboard
-        bars={sampleBars}
-        title='API Usage'
-        subtitle='Current billing period'
+        usageBars={[bars[0]]}
+        currentTierName='Pro'
+        labels={{
+          title: 'Verbrauch',
+          usedLabel: 'genutzt',
+          limitLabel: 'Limit',
+          remainingLabel: 'übrig',
+        }}
       />
     );
-    expect(screen.getByText('API Usage')).toBeTruthy();
-    expect(screen.getByText('Current billing period')).toBeTruthy();
+    expect(screen.getByText('Verbrauch')).toBeTruthy();
+    expect(screen.getByText('Pro')).toBeTruthy();
+    expect(screen.getByText('50 genutzt / 100 Limit')).toBeTruthy();
+    expect(screen.getByText('50 übrig')).toBeTruthy();
   });
 
-  it('displays current/limit values', () => {
-    render(
-      <UsageDashboard bars={[{ label: 'Hourly', current: 50, limit: 100 }]} />
-    );
-    expect(screen.getByText('50 / 100')).toBeTruthy();
-  });
-
-  it('displays percentage', () => {
+  it('hides percentage and remaining when asked', () => {
     render(
       <UsageDashboard
-        bars={[{ label: 'Hourly', current: 50, limit: 100 }]}
-        showPercentage
-      />
-    );
-    expect(screen.getByText('50.0%')).toBeTruthy();
-  });
-
-  it('hides percentage when showPercentage is false', () => {
-    render(
-      <UsageDashboard
-        bars={[{ label: 'Hourly', current: 50, limit: 100 }]}
+        usageBars={[bars[0]]}
         showPercentage={false}
-      />
-    );
-    expect(screen.queryByText('50.0%')).toBeNull();
-  });
-
-  it('displays remaining count', () => {
-    render(
-      <UsageDashboard
-        bars={[{ label: 'Hourly', current: 30, limit: 100 }]}
-        showRemaining
-      />
-    );
-    expect(screen.getByText('70 remaining')).toBeTruthy();
-  });
-
-  it('hides remaining when showRemaining is false', () => {
-    render(
-      <UsageDashboard
-        bars={[{ label: 'Hourly', current: 30, limit: 100 }]}
         showRemaining={false}
       />
     );
-    expect(screen.queryByText('70 remaining')).toBeNull();
+    expect(screen.queryByText('50%')).toBeNull();
+    expect(screen.queryByText('50 remaining')).toBeNull();
   });
 
-  it('renders empty state when bars array is empty', () => {
-    render(<UsageDashboard bars={[]} />);
-    expect(screen.getByText('No usage data available')).toBeTruthy();
+  it('shows the time to reset', () => {
+    const resetsAt = new Date(Date.now() + 90 * 60 * 1000 + 5000).toISOString();
+    render(<UsageDashboard usageBars={[{ ...bars[0], resetsAt }]} />);
+    expect(screen.getByText('Resets in 1h 30m')).toBeTruthy();
   });
 
-  it('calls onBarPress with correct bar and index', () => {
-    const onBarPress = jest.fn();
-    render(<UsageDashboard bars={sampleBars} onBarPress={onBarPress} />);
-
-    const buttons = screen.getAllByRole('button');
-    fireEvent.press(buttons[1]);
-
-    expect(onBarPress).toHaveBeenCalledTimes(1);
-    expect(onBarPress).toHaveBeenCalledWith(sampleBars[1], 1);
+  it('offers no upgrade button without onUpgradeClick', () => {
+    render(<UsageDashboard usageBars={bars} />);
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('does not render pressable when onBarPress is not provided', () => {
-    render(<UsageDashboard bars={sampleBars} />);
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
-  });
-
-  it('renders bar subtitle when provided', () => {
-    render(<UsageDashboard bars={sampleBars} />);
-    expect(screen.getByText('Resets at midnight')).toBeTruthy();
-  });
-
-  it('caps percentage at 100% when current exceeds limit', () => {
+  it('calls onUpgradeClick and onTrack from the upgrade button', () => {
+    const onUpgradeClick = jest.fn();
+    const onTrack = jest.fn();
     render(
       <UsageDashboard
-        bars={[{ label: 'Over', current: 150, limit: 100 }]}
-        showPercentage
+        usageBars={bars}
+        onUpgradeClick={onUpgradeClick}
+        upgradeButtonLabel='Go Pro'
+        onTrack={onTrack}
+        trackingLabel='usage'
       />
     );
-    expect(screen.getByText('100.0%')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Go Pro' }));
+    expect(onUpgradeClick).toHaveBeenCalledTimes(1);
+    expect(onTrack).toHaveBeenCalledWith({
+      action: 'upgrade_click',
+      trackingLabel: 'usage',
+      componentName: 'UsageDashboard',
+    });
+  });
+});
+
+describe('formatResetTime', () => {
+  const now = new Date('2026-01-01T00:00:00Z');
+  const at = (ms: number) => new Date(now.getTime() + ms).toISOString();
+  it('formats as the web does', () => {
+    expect(formatResetTime(at(-1), now)).toBe('now');
+    expect(formatResetTime(at(45 * 60e3), now)).toBe('45m');
+    expect(formatResetTime(at(3 * 3600e3), now)).toBe('3h');
+    expect(formatResetTime(at(3 * 3600e3 + 20 * 60e3), now)).toBe('3h 20m');
+    expect(formatResetTime(at(2 * 86400e3 + 4 * 3600e3), now)).toBe('2d 4h');
+    expect(formatResetTime(at(2 * 86400e3), now)).toBe('2d');
   });
 });

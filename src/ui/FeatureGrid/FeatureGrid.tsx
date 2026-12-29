@@ -37,6 +37,8 @@ export interface FeatureGridProps {
   /** Icon size */
   iconSize?: 'sm' | 'md' | 'lg';
   /** Feature press handler */
+  onFeatureClick?: (feature: Feature) => void;
+  /** @deprecated Use `onFeatureClick`. Removed in the next release. */
   onFeaturePress?: (feature: Feature) => void;
   /** Additional className */
   className?: string;
@@ -64,6 +66,7 @@ export const FeatureGrid: React.FC<FeatureGridProps> = ({
   gap = 'md',
   cardVariant = 'default',
   iconSize = 'md',
+  onFeatureClick,
   onFeaturePress,
   className,
 }) => {
@@ -157,11 +160,14 @@ export const FeatureGrid: React.FC<FeatureGridProps> = ({
       </View>
     );
 
-    if (onFeaturePress) {
+    if (onFeatureClick || onFeaturePress) {
       return (
         <Pressable
           key={feature.id || index}
-          {...pressProps(() => onFeaturePress(feature))}
+          {...pressProps(() => {
+            onFeatureClick?.(feature);
+            onFeaturePress?.(feature);
+          })}
           className='flex-1'
           style={{ minWidth: `${100 / columns - 5}%` }}
           accessibilityRole='button'

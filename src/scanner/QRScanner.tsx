@@ -82,7 +82,7 @@ export function QRScanner({
         <Button
           variant='primary'
           className='rounded-xl py-3 px-6'
-          onPress={requestPermission}
+          onClick={requestPermission}
         >
           {grantLabel}
         </Button>

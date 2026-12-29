@@ -2,6 +2,7 @@ import * as React from 'react';
 import NativeSlider from '@react-native-community/slider';
 import { View } from 'react-native';
 import { cn } from '../../lib/utils';
+import { sliderChange } from './Slider.shared';
 
 export interface SliderProps {
   /** Current value, clamped into [min, max]. */
@@ -12,7 +13,9 @@ export interface SliderProps {
   step?: number;
   /** Desktop: a narrow audio-fader thumb for position controls such as pan. */
   thumbStyle?: 'default' | 'fader';
-  /** Called continuously while dragging. */
+  /** Called continuously while dragging, as web's `onChange`. */
+  onChange?: (value: number) => void;
+  /** @deprecated Use `onChange`. Removed in the next release. */
   onValueChange?: (value: number) => void;
   /** Called once, on release — for work too expensive to do per frame. */
   onSlidingComplete?: (value: number) => void;
@@ -30,6 +33,7 @@ export const Slider: React.FC<SliderProps> = ({
   min = 0,
   max = 1,
   step = 0,
+  onChange,
   onValueChange,
   onSlidingComplete,
   disabled = false,
@@ -37,6 +41,7 @@ export const Slider: React.FC<SliderProps> = ({
   accessibilityLabel,
 }) => {
   const safeValue = Math.min(max, Math.max(min, value));
+  const handleChange = sliderChange(onChange, onValueChange);
 
   return (
     <View
@@ -51,7 +56,7 @@ export const Slider: React.FC<SliderProps> = ({
         value={safeValue}
         {...(step > 0 ? { step } : {})}
         disabled={disabled}
-        onValueChange={onValueChange}
+        onValueChange={handleChange}
         onSlidingComplete={onSlidingComplete}
         accessibilityLabel={accessibilityLabel}
       />

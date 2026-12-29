@@ -19,12 +19,26 @@ import { UsageHistoryChart } from '../UsageHistoryChart';
 import type { TierDisplayData } from '../types';
 
 /*
-  Mocked the way this package's other suites mock it. `pressProps` is written
-  out rather than stubbed — a stub would let every wiring assertion below pass
-  while nothing worked on a Mac — and the two tests under `pressProps` are what
-  stop it drifting. The real implementation is proven in components-rn's own
-  `a11y.test.ts`.
+  `pressProps` is written out rather than stubbed — a stub would let every
+  wiring assertion below pass while nothing worked on a Mac — and the two
+  tests under `pressProps` are what stop it drifting. The real implementation
+  is proven in components-rn's own `a11y.test.ts`.
 */
+// The shared mock (jest.mocks.cjs) names only Svg and Path; the chart draws
+// lines and circles too.
+jest.mock('react-native-svg', () => {
+  const { View } = require('react-native');
+  return {
+    __esModule: true,
+    default: View,
+    Svg: View,
+    Path: View,
+    Line: View,
+    Circle: View,
+    Polyline: View,
+  };
+});
+
 jest.mock('../../index', () => ({
   cn: (...args: unknown[]) => args.filter(Boolean).join(' '),
   pressProps: (onPress?: (e?: unknown) => unknown, disabled?: boolean) => ({
@@ -36,17 +50,11 @@ jest.mock('../../index', () => ({
 
 const tiers: TierDisplayData[] = [
   {
+    id: 'free',
     name: 'Free',
     hourlyLimit: 100,
     dailyLimit: 1000,
     monthlyLimit: 10000,
-    isCurrent: true,
-  },
-  {
-    name: 'Pro',
-    hourlyLimit: 1000,
-    dailyLimit: 10000,
-    monthlyLimit: 100000,
   },
 ];
 
@@ -64,71 +72,48 @@ describe('pressProps, as this package receives it', () => {
   });
 });
 
-describe('TierComparisonTable tier', () => {
-  it('runs its handler on a press', () => {
+describe.each(['press', 'accessibilityTap'] as const)('on %s', event => {
+  const fire = (el: Parameters<typeof fireEvent>[0]) =>
+    event === 'press' ? fireEvent.press(el) : fireEvent(el, event);
+
+  it('selects a tier', () => {
     const onTierSelect = jest.fn();
     render(<TierComparisonTable tiers={tiers} onTierSelect={onTierSelect} />);
-    fireEvent.press(screen.getByLabelText('Select Pro plan'));
-    expect(onTierSelect).toHaveBeenCalledTimes(1);
+    fire(screen.getByRole('button'));
+    expect(onTierSelect).toHaveBeenCalledWith('free');
   });
 
-  it('runs its handler on an accessibility tap', () => {
-    const onTierSelect = jest.fn();
-    render(<TierComparisonTable tiers={tiers} onTierSelect={onTierSelect} />);
-    fireEvent(screen.getByLabelText('Select Pro plan'), 'accessibilityTap');
-    expect(onTierSelect).toHaveBeenCalledTimes(1);
-  });
-
-  it('offers no route on the tier already in use', () => {
-    // The current tier is deliberately not a control, so there is nothing for
-    // either route to reach.
-    render(<TierComparisonTable tiers={tiers} onTierSelect={jest.fn()} />);
-    expect(screen.queryByLabelText('Select Free plan')).toBeNull();
-  });
-});
-
-describe('UsageDashboard bar', () => {
-  const bars = [{ label: 'Hourly', current: 10, limit: 100 }];
-
-  it('runs its handler on a press', () => {
-    const onBarPress = jest.fn();
-    render(<UsageDashboard bars={bars} onBarPress={onBarPress} />);
-    fireEvent.press(screen.getByLabelText('Hourly: 10 of 100 used'));
-    expect(onBarPress).toHaveBeenCalledTimes(1);
-  });
-
-  it('runs its handler on an accessibility tap', () => {
-    const onBarPress = jest.fn();
-    render(<UsageDashboard bars={bars} onBarPress={onBarPress} />);
-    fireEvent(
-      screen.getByLabelText('Hourly: 10 of 100 used'),
-      'accessibilityTap'
-    );
-    expect(onBarPress).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('UsageHistoryChart data point', () => {
-  const data = [
-    { timestamp: '2026-01-01', value: 5, limit: 10 },
-    { timestamp: '2026-01-02', value: 7, limit: 10 },
-  ];
-
-  it('runs its handler on a press', () => {
-    const onDataPointPress = jest.fn();
+  it('runs the upgrade button', () => {
+    const onUpgradeClick = jest.fn();
     render(
-      <UsageHistoryChart data={data} onDataPointPress={onDataPointPress} />
+      <UsageDashboard
+        usageBars={[{ label: 'Hourly', used: 1, limit: 10 }]}
+        onUpgradeClick={onUpgradeClick}
+      />
     );
-    fireEvent.press(screen.getAllByRole('button')[0]);
-    expect(onDataPointPress).toHaveBeenCalledTimes(1);
+    fire(screen.getByRole('button', { name: 'Upgrade' }));
+    expect(onUpgradeClick).toHaveBeenCalledTimes(1);
   });
 
-  it('runs its handler on an accessibility tap', () => {
-    const onDataPointPress = jest.fn();
+  it('opens a chart point', () => {
     render(
-      <UsageHistoryChart data={data} onDataPointPress={onDataPointPress} />
+      <UsageHistoryChart
+        entries={[
+          {
+            periodStart: '2026-01-01T00:00:00Z',
+            periodEnd: '2026-01-02T00:00:00Z',
+            requestCount: 5,
+            limit: 10,
+          },
+        ]}
+        periodType='day'
+        formatDate={() => 'Jan 1'}
+      />
     );
-    fireEvent(screen.getAllByRole('button')[0], 'accessibilityTap');
-    expect(onDataPointPress).toHaveBeenCalledTimes(1);
+    fireEvent(screen.getByTestId('usage-history-plot'), 'layout', {
+      nativeEvent: { layout: { width: 300, height: 300 } },
+    });
+    fire(screen.getByLabelText('Jan 1: Requests 5'));
+    expect(screen.getByText('Requests: 5')).toBeTruthy();
   });
 });

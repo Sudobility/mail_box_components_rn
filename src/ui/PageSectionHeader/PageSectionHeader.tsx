@@ -34,7 +34,7 @@ export interface PageSectionHeaderProps {
  * <PageSectionHeader
  *   title="Templates"
  *   count={templates.length}
- *   action={<Button onPress={handleAdd}>Add Template</Button>}
+ *   action={<Button onClick={handleAdd}>Add Template</Button>}
  * />
  * ```
  *

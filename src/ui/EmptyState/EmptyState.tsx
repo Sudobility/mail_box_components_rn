@@ -33,7 +33,7 @@ export interface EmptyStateProps {
  *   icon={<InboxIcon className="w-12 h-12" />}
  *   title="No messages"
  *   description="You don't have any messages yet."
- *   action={<Button onPress={handleCompose}>Compose</Button>}
+ *   action={<Button onClick={handleCompose}>Compose</Button>}
  * />
  * ```
  *

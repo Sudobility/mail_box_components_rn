@@ -1,7 +1,17 @@
 import React from 'react';
-import { View, Text, Pressable } from 'react-native';
+import {
+  View,
+  Text,
+  Pressable,
+  type GestureResponderEvent,
+} from 'react-native';
 import { cn, pressProps } from '../index';
 import { colors } from '@sudobility/design';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../index';
 
 export interface TagProps {
   /** Tag label */
@@ -19,7 +29,9 @@ export interface TagProps {
   size?: 'sm' | 'md' | 'lg';
   /** Show close button */
   onRemove?: () => void;
-  /** Press handler */
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: () => void;
   /** Disabled state */
   disabled?: boolean;
@@ -46,6 +58,7 @@ export const Tag: React.FC<TagProps> = ({
   variant = 'default',
   size = 'md',
   onRemove,
+  onClick,
   onPress,
   disabled = false,
   className,
@@ -82,11 +95,11 @@ export const Tag: React.FC<TagProps> = ({
   };
 
   const sizeConfig = sizeClasses[size];
-  const isInteractive = Boolean(onPress);
+  const isInteractive = Boolean(onClick || onPress);
 
-  const handlePress = () => {
+  const handlePress = (event: GestureResponderEvent) => {
     if (disabled) return;
-    onPress?.();
+    pressHandler(onClick, onPress)?.(event);
   };
 
   const handleRemove = () => {

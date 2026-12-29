@@ -1,11 +1,29 @@
 import React from 'react';
-import { View, Text, Pressable, Linking, type ViewProps } from 'react-native';
+import {
+  View,
+  Text,
+  Pressable,
+  Linking,
+  type GestureResponderEvent,
+  type ViewProps,
+} from 'react-native';
 import { cn } from '../index';
 import { colors, textVariants } from '@sudobility/design';
 import { pressProps } from '../index';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../index';
 
 export interface ButtonConfig {
   text: string;
+  /**
+   * Called when pressed, with a web-style event. A button with `href` then
+   * opens it unless the handler calls `e.preventDefault()`.
+   */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: () => void;
   href?: string;
   className?: string;
@@ -60,12 +78,20 @@ export const HeroBannerWithBadge: React.FC<HeroBannerWithBadgeProps> = ({
   children,
   ...props
 }) => {
-  const handleButtonPress = (button: ButtonConfig) => {
-    if (button.onPress) {
-      button.onPress();
-    } else if (button.href) {
-      Linking.openURL(button.href);
-    }
+  // The deprecated `onPress` replaces the `href`, as it always did.
+  const handleButtonPress = (
+    button: ButtonConfig,
+    event: GestureResponderEvent
+  ) => {
+    const { href } = button;
+    pressHandler(button.onClick, button.onPress, {
+      onPressed:
+        button.onPress || !href
+          ? undefined
+          : () => {
+              void Linking.openURL(href);
+            },
+    })?.(event);
   };
 
   return (
@@ -108,7 +134,9 @@ export const HeroBannerWithBadge: React.FC<HeroBannerWithBadgeProps> = ({
           <View className='flex-row flex-wrap gap-4 justify-center mb-8'>
             {primaryButton && (
               <Pressable
-                {...pressProps(() => handleButtonPress(primaryButton))}
+                {...pressProps(event =>
+                  handleButtonPress(primaryButton, event)
+                )}
                 accessibilityRole='button'
                 className='px-8 py-3 rounded-md bg-primary active:bg-primary/90'
               >
@@ -119,7 +147,9 @@ export const HeroBannerWithBadge: React.FC<HeroBannerWithBadgeProps> = ({
             )}
             {secondaryButton && (
               <Pressable
-                {...pressProps(() => handleButtonPress(secondaryButton))}
+                {...pressProps(event =>
+                  handleButtonPress(secondaryButton, event)
+                )}
                 accessibilityRole='button'
                 className='px-8 py-3 rounded-md border-2 border-border active:border-border'
               >

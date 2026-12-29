@@ -3,13 +3,20 @@ import { View, Text, Pressable } from 'react-native';
 import { cn } from '../../lib/utils';
 import { designTokens } from '@sudobility/design';
 import { pressProps } from '../../lib/a11y';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../../lib/web-events';
 
 const { typography } = designTokens;
 
 export interface BreadcrumbNavItem {
   /** Item label */
   label: string;
-  /** Navigation handler */
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: () => void;
 }
 
@@ -32,8 +39,8 @@ export interface BreadcrumbNavProps {
  * ```tsx
  * <BreadcrumbNav
  *   items={[
- *     { label: 'Home', onPress: () => navigate('home') },
- *     { label: 'Products', onPress: () => navigate('products') },
+ *     { label: 'Home', onClick: () => navigate('home') },
+ *     { label: 'Products', onClick: () => navigate('products') },
  *     { label: 'Electronics' }
  *   ]}
  * />
@@ -69,7 +76,7 @@ export const BreadcrumbNav: React.FC<BreadcrumbNavProps> = ({
             </Text>
           ) : (
             <Pressable
-              {...pressProps(item.onPress)}
+              {...pressProps(pressHandler(item.onClick, item.onPress))}
               accessibilityRole='link'
               accessibilityLabel={item.label}
             >

@@ -10,6 +10,7 @@ import {
   type ChainType,
 } from '../index';
 import { textVariants } from '@sudobility/design';
+import { type WebEventHandler, type WebPointerEvent } from '../index';
 
 /** Authentication status used to drive the status badge. */
 export type WalletAuthStatus = 'verified' | 'connected' | 'disconnected';
@@ -19,7 +20,10 @@ export interface WalletMenuItem {
   label: string;
   /** Optional leading icon element */
   icon?: React.ReactNode;
-  onPress: () => void;
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
+  onPress?: () => void;
   disabled?: boolean;
   separator?: boolean;
 }
@@ -101,6 +105,7 @@ export const WalletDropdownMenu: React.FC<WalletDropdownMenuProps> = ({
     id: item.id,
     label: item.label,
     icon: item.icon,
+    onClick: item.onClick,
     onPress: item.onPress,
     disabled: item.disabled,
     separator: item.separator,

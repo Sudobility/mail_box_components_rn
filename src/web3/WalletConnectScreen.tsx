@@ -129,14 +129,14 @@ export const WalletConnectScreen: React.FC<WalletConnectScreenProps> = ({
                 static tab styling. */}
             <WalletTab
               active={false}
-              onPress={() => onTabChange('ethereum')}
+              onClick={() => onTabChange('ethereum')}
               icon='⟠'
               label={labels.ethereum}
               color='blue'
             />
             <WalletTab
               active
-              onPress={() => onTabChange('solana')}
+              onClick={() => onTabChange('solana')}
               icon='◎'
               label={labels.solana}
               color='purple'

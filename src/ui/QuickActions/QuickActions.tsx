@@ -3,6 +3,11 @@ import { View, Text, Pressable } from 'react-native';
 import { cn } from '../../lib/utils';
 import { designTokens } from '@sudobility/design';
 import { pressProps } from '../../lib/a11y';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../../lib/web-events';
 
 const { typography } = designTokens;
 
@@ -13,8 +18,10 @@ export interface QuickAction {
   label: string;
   /** Icon component or element */
   icon?: React.ReactNode;
-  /** Press handler */
-  onPress: () => void;
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
+  onPress?: () => void;
   /** Button variant */
   variant?: 'default' | 'primary' | 'success' | 'warning' | 'danger';
   /** Whether button is disabled */
@@ -42,9 +49,9 @@ export interface QuickActionsProps {
  * ```tsx
  * <QuickActions
  *   actions={[
- *     { id: '1', label: 'New Project', icon: <PlusIcon />, onPress: () => {}, variant: 'primary' },
- *     { id: '2', label: 'Upload File', icon: <UploadIcon />, onPress: () => {} },
- *     { id: '3', label: 'Export Data', icon: <DownloadIcon />, onPress: () => {} }
+ *     { id: '1', label: 'New Project', icon: <PlusIcon />, onClick: () => {}, variant: 'primary' },
+ *     { id: '2', label: 'Upload File', icon: <UploadIcon />, onClick: () => {} },
+ *     { id: '3', label: 'Export Data', icon: <DownloadIcon />, onClick: () => {} }
  *   ]}
  *   orientation="grid"
  *   columns={3}
@@ -107,7 +114,10 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
         return (
           <Pressable
             key={action.id}
-            {...pressProps(action.onPress, action.disabled)}
+            {...pressProps(
+              pressHandler(action.onClick, action.onPress),
+              action.disabled
+            )}
             disabled={action.disabled}
             className={cn(
               'flex-row items-center justify-center gap-2 px-4 py-3 rounded-lg border',

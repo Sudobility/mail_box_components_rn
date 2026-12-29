@@ -8,6 +8,11 @@ import {
 } from 'react-native';
 import { cn } from '../../lib/utils';
 import { pressProps } from '../../lib/a11y';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../../lib/web-events';
 
 export interface LogoProps {
   /** Logo size */
@@ -16,7 +21,9 @@ export interface LogoProps {
   className?: string;
   /** Show text alongside logo */
   showText?: boolean;
-  /** Press handler */
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: () => void;
   /** Logo image source */
   logoSource?: ImageSourcePropType;
@@ -38,7 +45,7 @@ export interface LogoProps {
  *   logoText="MyApp"
  *   logoSource={require('./assets/logo.png')}
  *   size="lg"
- *   onPress={() => navigation.navigate('Home')}
+ *   onClick={() => navigation.navigate('Home')}
  * />
  * ```
  */
@@ -46,6 +53,7 @@ export const Logo: React.FC<LogoProps> = ({
   size = 'md',
   className,
   showText = true,
+  onClick,
   onPress,
   logoSource,
   logoAlt = 'Logo',
@@ -95,10 +103,10 @@ export const Logo: React.FC<LogoProps> = ({
     </>
   );
 
-  if (onPress) {
+  if (onClick || onPress) {
     return (
       <Pressable
-        {...pressProps(onPress)}
+        {...pressProps(pressHandler(onClick, onPress))}
         className={cn(
           'flex-row items-center',
           config.container,

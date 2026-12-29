@@ -2,10 +2,18 @@ import React from 'react';
 import { Text, Pressable, type ViewProps } from 'react-native';
 import { cn } from '../index';
 import { getCardVariantColors } from '@sudobility/design';
-import { pressProps } from '../index';
+import {
+  pressHandler,
+  pressProps,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../index';
 
 export interface GasTrackerProps extends ViewProps {
   disabled?: boolean;
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: () => void;
   children?: React.ReactNode;
 }
@@ -18,12 +26,16 @@ export const GasTracker: React.FC<GasTrackerProps> = ({
   className,
   children,
   disabled = false,
+  onClick,
   onPress,
   ...props
 }) => {
   return (
     <Pressable
-      {...pressProps(disabled ? undefined : onPress, disabled)}
+      {...pressProps(
+        disabled ? undefined : pressHandler(onClick, onPress),
+        disabled
+      )}
       disabled={disabled}
       accessibilityRole='button'
       accessibilityLabel='Gas Tracker'

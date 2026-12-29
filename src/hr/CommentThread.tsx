@@ -137,14 +137,14 @@ export const CommentThread: React.FC<CommentThreadProps> = ({
               <Button
                 variant='primary'
                 size='sm'
-                onPress={() => handleSubmitReply(comment.id)}
+                onClick={() => handleSubmitReply(comment.id)}
               >
                 Post
               </Button>
               <Button
                 variant='secondary'
                 size='sm'
-                onPress={() => {
+                onClick={() => {
                   setReplyingTo(null);
                   setReplyContent('');
                 }}

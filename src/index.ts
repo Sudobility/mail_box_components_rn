@@ -5,6 +5,14 @@
 
 // Utilities
 export { cn } from './lib/utils';
+export {
+  canCopyText,
+  canShare,
+  copyText,
+  openUrl,
+  shareContent,
+} from './lib/platform-services';
+export type { OpenUrlOptions, ShareContent } from './lib/platform-services';
 export { MIN_TOUCH_TARGET, touchSlop } from './lib/touch-target';
 export type { HitSlop } from './lib/touch-target';
 /*
@@ -15,6 +23,28 @@ export type { HitSlop } from './lib/touch-target';
 */
 export { accessibilityTap, pressProps } from './lib/a11y';
 export type { PressHandler, PressProps } from './lib/a11y';
+export {
+  changeHandler,
+  hasHandler,
+  pointerHandler,
+  pressHandler,
+  toChangeEvent,
+  toKeyboardEvent,
+  toPointerEvent,
+  toTextEvent,
+  webKey,
+} from './lib/web-events';
+export type {
+  WebChangeEvent,
+  WebChangeTarget,
+  WebEventBase,
+  WebEventHandler,
+  WebEventTarget,
+  WebKeyboardEvent,
+  WebPointerEvent,
+  WebTextEvent,
+  WebTextTarget,
+} from './lib/web-events';
 /*
   Exported for the same reason `pressProps` is: the sibling packages under
   `packages/` draw their own edge-anchored surfaces and their own text fields,
@@ -40,6 +70,7 @@ export {
   useThemeColor,
 } from './lib/theme-color';
 export { resolveIconColor, useIconColor } from './lib/icon-color';
+export { renderIcon, type IconLike } from './lib/web-content';
 export {
   extractTextColorClasses,
   stripTextColorClasses,
@@ -67,6 +98,9 @@ export * from './ui/Box';
 export * from './ui/BottomActionBar';
 export * from './ui/Flex';
 export * from './ui/Stack';
+export * from './ui/RowColumn';
+export * from './ui/Pressable';
+export * from './ui/Image';
 export * from './ui/Divider';
 export * from './ui/Separator';
 export * from './ui/Container';
@@ -230,6 +264,7 @@ export * from './ui/Table';
 export * from './ui/Command';
 
 // UI Components - Layout
+export * from './ui/ContentLayout';
 export * from './ui/MasterDetailLayout';
 export * from './ui/PageHeader';
 export * from './ui/StandardPageLayout';

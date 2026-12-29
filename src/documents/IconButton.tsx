@@ -1,7 +1,16 @@
 import React from 'react';
-import { Pressable, type PressableProps } from 'react-native';
+import {
+  Pressable,
+  type GestureResponderEvent,
+  type PressableProps,
+} from 'react-native';
 import { cn, pressProps } from '../index';
 import { colors } from '@sudobility/design';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../index';
 
 /** Tracking data for IconButton actions */
 export interface IconButtonTrackingData {
@@ -12,13 +21,15 @@ export interface IconButtonTrackingData {
 
 export interface IconButtonProps extends Omit<
   PressableProps,
-  'children' | 'disabled' | 'onPress'
+  'children' | 'disabled' | 'onPress' | 'onClick'
 > {
   /** Icon component to display */
   icon: React.ComponentType<{ className?: string }>;
   /** Button label for accessibility (required for screen readers) */
   accessibilityLabel: string;
-  /** Press handler */
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: () => void;
   /** Button size */
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
@@ -50,6 +61,7 @@ export interface IconButtonProps extends Omit<
 export const IconButton: React.FC<IconButtonProps> = ({
   icon: Icon,
   accessibilityLabel,
+  onClick,
   onPress,
   size = 'md',
   shape = 'rounded',
@@ -62,10 +74,10 @@ export const IconButton: React.FC<IconButtonProps> = ({
   componentName = 'IconButton',
   ...props
 }) => {
-  const handlePress = () => {
+  const handlePress = (event: GestureResponderEvent) => {
     if (!disabled) {
       onTrack?.({ action: 'click', trackingLabel, componentName });
-      onPress?.();
+      pressHandler(onClick, onPress)?.(event);
     }
   };
 

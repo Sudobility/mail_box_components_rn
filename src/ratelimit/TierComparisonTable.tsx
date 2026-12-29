@@ -1,205 +1,183 @@
-import { View, Text, Pressable, ScrollView } from 'react-native';
-import { cn } from '../index';
+/**
+ * TierComparisonTable: the hourly, daily and monthly limits of each tier,
+ * with the current tier badged.
+ *
+ * RN counterpart of the web's `TierComparisonTable`
+ * (`@sudobility/components/ratelimit`): the same props, drawn with semantic
+ * colour classes. A row is a control only when `onTierSelect` or `onTrack`
+ * is given (on web every row takes the click; with neither there is nothing
+ * for it to do). It does not scroll vertically; put it in the screen's
+ * `ScrollView`.
+ */
+import React from 'react';
+import { View, Text, Pressable } from 'react-native';
+import { cn, pressProps } from '../index';
 import type { TierComparisonTableProps, TierDisplayData } from './types';
-import { pressProps } from '../index';
 
-/**
- * Format large numbers with K/M suffixes
- */
-function formatLimit(value: number): string {
-  if (value >= 1000000) {
-    const formatted = value / 1000000;
-    return value % 1000000 === 0
-      ? formatted.toFixed(0) + 'M'
-      : formatted.toFixed(1) + 'M';
-  } else if (value >= 1000) {
-    const formatted = value / 1000;
-    return value % 1000 === 0
-      ? formatted.toFixed(0) + 'K'
-      : formatted.toFixed(1) + 'K';
-  }
-  return value.toLocaleString();
+const defaultLabels = {
+  title: 'Plan Comparison',
+  tierHeader: 'Plan',
+  hourlyHeader: 'Hourly',
+  dailyHeader: 'Daily',
+  monthlyHeader: 'Monthly',
+  unlimitedLabel: 'Unlimited',
+  currentTierBadge: 'Current',
+};
+
+function defaultFormatNumber(n: number): string {
+  return n.toLocaleString();
 }
 
-/**
- * Single tier card component
- */
-interface TierCardProps {
-  tier: TierDisplayData;
-  onSelect?: () => void;
-  highlightCurrent?: boolean;
-  showPrice?: boolean;
-}
+const headerText =
+  'text-xs font-medium uppercase tracking-wider text-muted-foreground';
 
-function TierCard({
-  tier,
-  onSelect,
-  highlightCurrent = true,
-  showPrice = true,
-}: TierCardProps) {
-  const {
-    name,
-    hourlyLimit,
-    dailyLimit,
-    monthlyLimit,
-    price,
-    isCurrent,
-    isRecommended,
-    description,
-    features,
-  } = tier;
+export const TierComparisonTable: React.FC<TierComparisonTableProps> = ({
+  tiers,
+  labels: customLabels,
+  onTierSelect,
+  className,
+  formatNumber = defaultFormatNumber,
+  onTrack,
+  trackingLabel,
+  componentName = 'TierComparisonTable',
+}) => {
+  const labels = { ...defaultLabels, ...customLabels };
+  const selectable = Boolean(onTierSelect || onTrack);
 
-  const cardClasses = cn(
-    'rounded-xl p-4 border-2',
-    isCurrent && highlightCurrent
-      ? 'border-primary bg-primary/10'
-      : isRecommended
-        ? 'border-success bg-success/10'
-        : 'border-border bg-card'
+  const handleTierSelect = (tierId: string) => {
+    onTrack?.({ action: 'tier_select', trackingLabel, componentName });
+    onTierSelect?.(tierId);
+  };
+
+  const formatLimit = (limit: number | null): string =>
+    limit === null
+      ? (labels.unlimitedLabel ?? defaultLabels.unlimitedLabel)
+      : formatNumber(limit);
+
+  const limitCell = (limit: number | null) => (
+    <View className='flex-1 items-end'>
+      <Text
+        className={cn(
+          'text-sm',
+          limit === null ? 'font-medium text-success' : 'text-muted-foreground'
+        )}
+      >
+        {formatLimit(limit)}
+      </Text>
+    </View>
   );
 
-  const content = (
-    <View className={cardClasses}>
-      {/* Header */}
-      <View className='flex-row justify-between items-start mb-3'>
-        <View>
-          <Text className='text-lg font-bold text-foreground'>{name}</Text>
-          {(isCurrent || isRecommended) && (
-            <View
-              className={cn(
-                'mt-1 px-2 py-0.5 rounded-full self-start',
-                isCurrent ? 'bg-primary' : 'bg-success'
-              )}
-            >
-              <Text className='text-xs font-medium text-primary-foreground'>
-                {isCurrent ? 'Current' : 'Recommended'}
+  const renderRow = (tier: TierDisplayData, index: number) => {
+    const rowClass = cn(
+      'flex-row items-center gap-2 px-4 py-4',
+      index > 0 && 'border-t border-border',
+      tier.isHighlighted && 'bg-primary/10',
+      tier.isCurrent && 'bg-success/10'
+    );
+    const content = (
+      <>
+        <View className='flex-[1.4] flex-row flex-wrap items-center gap-2'>
+          <Text
+            className={cn(
+              'text-sm font-medium',
+              tier.isCurrent
+                ? 'text-success'
+                : tier.isHighlighted
+                  ? 'text-primary'
+                  : 'text-foreground'
+            )}
+          >
+            {tier.name}
+          </Text>
+          {tier.isCurrent && (
+            <View className='rounded-full bg-success/10 px-2 py-0.5'>
+              <Text className='text-xs font-medium text-success'>
+                {labels.currentTierBadge}
               </Text>
             </View>
           )}
         </View>
-        {showPrice && price && (
-          <Text className='text-xl font-bold text-foreground'>{price}</Text>
-        )}
-      </View>
+        {limitCell(tier.hourlyLimit)}
+        {limitCell(tier.dailyLimit)}
+        {limitCell(tier.monthlyLimit)}
+      </>
+    );
+    const summary = [
+      tier.name,
+      tier.isCurrent ? labels.currentTierBadge : null,
+      `${labels.hourlyHeader} ${formatLimit(tier.hourlyLimit)}`,
+      `${labels.dailyHeader} ${formatLimit(tier.dailyLimit)}`,
+      `${labels.monthlyHeader} ${formatLimit(tier.monthlyLimit)}`,
+    ]
+      .filter(Boolean)
+      .join(', ');
 
-      {/* Description */}
-      {description && (
-        <Text className='text-sm text-muted-foreground mb-3'>
-          {description}
-        </Text>
-      )}
-
-      {/* Limits */}
-      <View className='space-y-2'>
-        <View className='flex-row justify-between py-2 border-b border-border'>
-          <Text className='text-sm text-muted-foreground'>Hourly</Text>
-          <Text className='text-sm font-semibold text-foreground'>
-            {formatLimit(hourlyLimit)}
-          </Text>
+    if (!selectable) {
+      return (
+        <View
+          key={tier.id}
+          className={rowClass}
+          accessible
+          accessibilityLabel={summary}
+        >
+          {content}
         </View>
-        <View className='flex-row justify-between py-2 border-b border-border'>
-          <Text className='text-sm text-muted-foreground'>Daily</Text>
-          <Text className='text-sm font-semibold text-foreground'>
-            {formatLimit(dailyLimit)}
-          </Text>
-        </View>
-        <View className='flex-row justify-between py-2'>
-          <Text className='text-sm text-muted-foreground'>Monthly</Text>
-          <Text className='text-sm font-semibold text-foreground'>
-            {formatLimit(monthlyLimit)}
-          </Text>
-        </View>
-      </View>
-
-      {/* Features */}
-      {features && features.length > 0 && (
-        <View className='mt-4 pt-3 border-t border-border'>
-          {features.map((feature, index) => (
-            <View key={index} className='flex-row items-center mb-2'>
-              <Text className='text-success mr-2'>✓</Text>
-              <Text className='text-sm text-muted-foreground'>{feature}</Text>
-            </View>
-          ))}
-        </View>
-      )}
-
-      {/* Select button */}
-      {onSelect && !isCurrent && (
-        <View className='mt-4'>
-          <View
-            className={cn(
-              'py-2.5 rounded-lg items-center',
-              isRecommended ? 'bg-success' : 'bg-primary'
-            )}
-          >
-            <Text className='text-sm font-semibold text-primary-foreground'>
-              {isRecommended ? 'Upgrade Now' : 'Select Plan'}
-            </Text>
-          </View>
-        </View>
-      )}
-    </View>
-  );
-
-  if (onSelect && !isCurrent) {
+      );
+    }
     return (
       <Pressable
-        {...pressProps(onSelect)}
-        className='active:opacity-90 mb-4'
+        key={tier.id}
+        {...pressProps(() => handleTierSelect(tier.id))}
         accessibilityRole='button'
-        accessibilityLabel={'Select ' + name + ' plan'}
+        accessibilityLabel={summary}
+        accessibilityState={{ selected: Boolean(tier.isCurrent) }}
+        className={cn(rowClass, 'active:bg-muted')}
       >
         {content}
       </Pressable>
     );
-  }
+  };
 
-  return <View className='mb-4'>{content}</View>;
-}
-
-/**
- * TierComparisonTable component displays a comparison of different tier limits
- */
-export function TierComparisonTable({
-  tiers,
-  title,
-  onTierSelect,
-  highlightCurrent = true,
-  showPrice = true,
-  className,
-}: TierComparisonTableProps) {
   return (
     <View
-      className={cn('', className)}
-      accessibilityRole='none'
-      accessibilityLabel={title || 'Tier Comparison'}
+      className={cn(
+        'overflow-hidden rounded-lg border border-border bg-card',
+        className
+      )}
     >
-      {/* Header */}
-      {title && (
-        <Text className='text-xl font-bold text-foreground mb-4'>{title}</Text>
-      )}
-
-      {/* Tier cards */}
-      <ScrollView showsVerticalScrollIndicator={false}>
-        {tiers.map((tier, index) => (
-          <TierCard
-            key={tier.name + '-' + index}
-            tier={tier}
-            onSelect={onTierSelect ? () => onTierSelect(tier) : undefined}
-            highlightCurrent={highlightCurrent}
-            showPrice={showPrice}
-          />
-        ))}
-      </ScrollView>
-
-      {/* Empty state */}
-      {tiers.length === 0 && (
-        <View className='py-8 items-center bg-card rounded-xl'>
-          <Text className='text-muted-foreground'>No tiers available</Text>
+      {labels.title ? (
+        <View className='border-b border-border px-6 py-4'>
+          <Text
+            className='text-lg font-semibold text-foreground'
+            accessibilityRole='header'
+          >
+            {labels.title}
+          </Text>
         </View>
-      )}
+      ) : null}
+
+      <View
+        className='flex-row items-center gap-2 border-b border-border bg-muted px-4 py-3'
+        importantForAccessibility='no-hide-descendants'
+        accessibilityElementsHidden
+      >
+        <Text className={cn('flex-[1.4]', headerText)}>
+          {labels.tierHeader}
+        </Text>
+        <Text className={cn('flex-1 text-right', headerText)}>
+          {labels.hourlyHeader}
+        </Text>
+        <Text className={cn('flex-1 text-right', headerText)}>
+          {labels.dailyHeader}
+        </Text>
+        <Text className={cn('flex-1 text-right', headerText)}>
+          {labels.monthlyHeader}
+        </Text>
+      </View>
+
+      {tiers.map(renderRow)}
     </View>
   );
-}
+};
 
 export default TierComparisonTable;

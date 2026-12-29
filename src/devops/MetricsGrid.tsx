@@ -17,6 +17,9 @@ export interface Metric {
 export interface MetricsGridProps {
   metrics: Metric[];
   columns?: 1 | 2 | 3 | 4;
+  /** Called when pressed. */
+  onMetricClick?: (metric: Metric) => void;
+  /** @deprecated Use `onMetricClick`. Removed in the next release. */
   onMetricPress?: (metric: Metric) => void;
   className?: string;
 }
@@ -29,6 +32,7 @@ const formatChange = (change: number): string => {
 export const MetricsGrid: React.FC<MetricsGridProps> = ({
   metrics,
   columns = 2,
+  onMetricClick,
   onMetricPress,
   className,
 }) => {
@@ -88,11 +92,14 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({
           </Card>
         );
 
-        if (onMetricPress) {
+        if (onMetricClick || onMetricPress) {
           return (
             <View key={metric.id} className={columnWidthClass}>
               <Pressable
-                {...pressProps(() => onMetricPress(metric))}
+                {...pressProps(() => {
+                  onMetricClick?.(metric);
+                  onMetricPress?.(metric);
+                })}
                 accessibilityRole='button'
                 accessibilityLabel={
                   metric.label + ': ' + metric.value + (metric.unit || '')

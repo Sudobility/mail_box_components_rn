@@ -16,6 +16,10 @@ import {
   type EdgeInsets,
 } from 'react-native-safe-area-context';
 import { cn } from '../../lib/utils';
+import {
+  MasterDetailNavigator,
+  type MasterDetailNavigatorOptions,
+} from './MasterDetailNavigator';
 import { resolveIconColor, useIconColor } from '../../lib/icon-color';
 import { pressProps } from '../../lib/a11y';
 import { useSurfaceInsets } from '../../lib/safe-area-edges';
@@ -23,6 +27,11 @@ import {
   createPlatformStackNavigator,
   type PlatformStackNavigator,
 } from '../../lib/platform-stack';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../../lib/web-events';
 
 /** The master column's width beside the detail, in points. */
 export const SPLIT_PRIMARY_PANEL_WIDTH = 320;
@@ -32,9 +41,9 @@ export const SPLIT_DETAIL_MIN_WIDTH = 400;
 /** A desktop renders no panel navigation bar (react-native-macos/windows draw no
  * stack header); the detail is headed by a title in its own content and the list
  * is left to the window's title. */
-const DESKTOP = Platform.OS === 'macos' || Platform.OS === 'windows';
+export const DESKTOP = Platform.OS === 'macos' || Platform.OS === 'windows';
 /** Only a phone/tablet drills in; a desktop is always wide. */
-const CAN_DRILL_IN = Platform.OS === 'ios' || Platform.OS === 'android';
+export const CAN_DRILL_IN = Platform.OS === 'ios' || Platform.OS === 'android';
 
 const ZERO_INSETS: EdgeInsets = { top: 0, bottom: 0, left: 0, right: 0 };
 
@@ -44,8 +53,10 @@ const ZERO_INSETS: EdgeInsets = { top: 0, bottom: 0, left: 0, right: 0 };
 export interface MasterListItemProps {
   /** Whether this item is currently selected */
   isSelected: boolean;
-  /** Press handler */
-  onPress: () => void;
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
+  onPress?: () => void;
   /** Icon element to display (optional) */
   icon?: React.ReactNode;
   /** Main label text */
@@ -58,6 +69,7 @@ export interface MasterListItemProps {
 
 export const MasterListItem: React.FC<MasterListItemProps> = ({
   isSelected,
+  onClick,
   onPress,
   icon,
   label,
@@ -69,7 +81,7 @@ export const MasterListItem: React.FC<MasterListItemProps> = ({
   const iconColor = useIconColor(isSelected ? 'primary' : 'mutedForeground');
   return (
     <Pressable
-      {...pressProps(onPress)}
+      {...pressProps(pressHandler(onClick, onPress))}
       className={cn('relative p-4 border-b border-border', className)}
       accessibilityRole='button'
       accessibilityState={{ selected: isSelected }}
@@ -141,11 +153,18 @@ export const MasterListItem: React.FC<MasterListItemProps> = ({
  * `SplitMenuList` / `EmptySecondaryPanel` (the Settings master list and its empty
  * detail) are plain list helpers that pair with this; see `../SplitView`.
  */
-export interface MasterDetailLayoutProps {
-  /** The master list. It calls `useMasterDetail().showDetail()` on a row press. */
-  master: React.ReactNode;
-  /** The detail for the current selection. */
-  detail: React.ReactNode;
+export interface MasterDetailLayoutProps extends Partial<MasterDetailNavigatorOptions> {
+  /**
+   * The master list (the web name). It calls `useMasterDetail().showDetail()`
+   * on a row press.
+   */
+  masterContent?: React.ReactNode;
+  /** The detail for the current selection (the web name). */
+  detailContent?: React.ReactNode;
+  /** @deprecated Use `masterContent`. Removed in the next release. */
+  master?: React.ReactNode;
+  /** @deprecated Use `detailContent`. Removed in the next release. */
+  detail?: React.ReactNode;
   /** The two-column master width, in points (default 320). */
   masterWidth?: number;
   /**
@@ -224,20 +243,35 @@ export interface MasterDetailLayoutProps {
   backButtonText?: string;
 }
 
-interface MasterDetailContextValue {
-  /** Both columns are on screen; a row press marks a selection, not a drill-in. */
-  isWide: boolean;
-  /** Push the detail over the master. Inert when wide. */
-  showDetail: () => void;
-  /** Return to the master. Inert when wide. */
-  showMaster: () => void;
+/** A screen of the navigator form, by name, with its params. */
+export interface MasterDetailRoute {
+  name: string;
+  params?: object;
 }
 
-const MasterDetailContext = React.createContext<MasterDetailContextValue>({
-  isWide: true,
-  showDetail: () => {},
-  showMaster: () => {},
-});
+export interface MasterDetailContextValue {
+  /** Both columns are on screen; a row press marks a selection, not a drill-in. */
+  isWide: boolean;
+  /**
+   * Show a detail. In the content form, push the detail over the master (inert
+   * when wide). In the navigator form (`masterScreens`/`detailScreens`), give
+   * the detail screen: wide, the detail stack is reset to it; narrow, it is
+   * pushed over the master.
+   */
+  showDetail: (route?: MasterDetailRoute) => void;
+  /** Return to the master (navigator form, wide: clear the selection). */
+  showMaster: () => void;
+  /** The navigator form's selected detail, for highlighting a row; else null. */
+  selected: MasterDetailRoute | null;
+}
+
+export const MasterDetailContext =
+  React.createContext<MasterDetailContextValue>({
+    isWide: true,
+    showDetail: () => {},
+    showMaster: () => {},
+    selected: null,
+  });
 
 /** Read the layout's mode and drive its drill-in from inside the master or detail. */
 export function useMasterDetail(): MasterDetailContextValue {
@@ -254,12 +288,12 @@ type MasterDetailNavigation = NativeStackNavigationProp<MasterDetailParamList>;
  * in no navigator.
  */
 type NativeModule = typeof import('@react-navigation/native');
-type LazyNav = {
+export type LazyNav = {
   native: NativeModule;
   Stack: PlatformStackNavigator;
 };
 let lazyNav: LazyNav | null = null;
-function loadNav(): LazyNav {
+export function loadNav(): LazyNav {
   if (!lazyNav) {
     const native = require('@react-navigation/native') as NativeModule;
     lazyNav = { native, Stack: createPlatformStackNavigator() };
@@ -267,9 +301,23 @@ function loadNav(): LazyNav {
   return lazyNav;
 }
 
-export function MasterDetailLayout({
-  master,
-  detail,
+export function MasterDetailLayout(props: MasterDetailLayoutProps) {
+  return props.masterScreens ? (
+    <MasterDetailNavigator
+      {...props}
+      masterScreens={props.masterScreens}
+      detailScreens={props.detailScreens ?? []}
+    />
+  ) : (
+    <ContentMasterDetailLayout {...props} />
+  );
+}
+
+function ContentMasterDetailLayout({
+  masterContent,
+  detailContent,
+  master: deprecatedMaster,
+  detail: deprecatedDetail,
   masterWidth = SPLIT_PRIMARY_PANEL_WIDTH,
   collapsible = true,
   detailMinWidth = SPLIT_DETAIL_MIN_WIDTH,
@@ -288,6 +336,8 @@ export function MasterDetailLayout({
   onBackToNavigation,
   backButtonText,
 }: MasterDetailLayoutProps) {
+  const master = masterContent ?? deprecatedMaster;
+  const detail = detailContent ?? deprecatedDetail;
   const [width, setWidth] = React.useState<number | null>(null);
   const onLayout = React.useCallback((event: LayoutChangeEvent) => {
     setWidth(event.nativeEvent.layout.width);
@@ -394,6 +444,7 @@ function ControlledNarrow({
       isWide: false,
       showDetail: () => {},
       showMaster: () => onBackToNavigation?.(),
+      selected: null,
     }),
     [onBackToNavigation]
   );
@@ -427,16 +478,19 @@ const WIDE_CONTEXT: MasterDetailContextValue = {
   isWide: true,
   showDetail: () => {},
   showMaster: () => {},
+  selected: null,
 };
 
-function TwoColumn({
+export function TwoColumn({
   master,
   detail,
   masterWidth,
+  context = WIDE_CONTEXT,
 }: {
   master: React.ReactNode;
   detail: React.ReactNode;
   masterWidth: number;
+  context?: MasterDetailContextValue;
 }) {
   // Each pane keeps the window insets on its outer edges but zeroes the inner
   // edge it shares with the divider, so content inside a pane (which reads the
@@ -450,7 +504,7 @@ function TwoColumn({
     ? { ...insets, right: 0 }
     : { ...insets, left: 0 };
   return (
-    <MasterDetailContext.Provider value={WIDE_CONTEXT}>
+    <MasterDetailContext.Provider value={context}>
       <View style={styles.row}>
         {/* Each column's content gets an explicit `flex-1` parent: a nested
             navigator (a `NativeHeaderPanel`'s, or a host pane that is itself a
@@ -547,6 +601,7 @@ function MasterPane({ children }: { children: React.ReactNode }) {
       isWide: false,
       showDetail: () => navigation.navigate('Detail'),
       showMaster: () => {},
+      selected: null,
     }),
     [navigation]
   );
@@ -574,6 +629,7 @@ function DetailPane({
       isWide: false,
       showDetail: () => {},
       showMaster: () => navigation.goBack(),
+      selected: null,
     }),
     [navigation]
   );

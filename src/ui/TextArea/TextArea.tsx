@@ -6,8 +6,10 @@ import { textInputDefaults } from '../../lib/text-input';
 export interface TextAreaProps extends Omit<TextInputProps, 'onChange'> {
   /** Current value */
   value: string;
-  /** Callback when value changes */
-  onChangeText: (value: string) => void;
+  /** Called with the new text, as on web. */
+  onChange?: (value: string) => void;
+  /** @deprecated Use `onChange`. Removed in the next release. */
+  onChangeText?: (value: string) => void;
   /** Placeholder text */
   placeholder?: string;
   /** Number of visible lines (used to calculate height) */
@@ -37,7 +39,7 @@ export interface TextAreaProps extends Omit<TextInputProps, 'onChange'> {
  * ```tsx
  * <TextArea
  *   value={message}
- *   onChangeText={setMessage}
+ *   onChange={setMessage}
  *   placeholder="Write your message..."
  *   numberOfLines={5}
  * />
@@ -47,7 +49,7 @@ export interface TextAreaProps extends Omit<TextInputProps, 'onChange'> {
  * ```tsx
  * <TextArea
  *   value={bio}
- *   onChangeText={setBio}
+ *   onChange={setBio}
  *   showCount
  *   maxLength={500}
  *   placeholder="Tell us about yourself..."
@@ -56,6 +58,7 @@ export interface TextAreaProps extends Omit<TextInputProps, 'onChange'> {
  */
 export const TextArea: React.FC<TextAreaProps> = ({
   value,
+  onChange,
   onChangeText,
   placeholder,
   numberOfLines = 4,
@@ -81,7 +84,8 @@ export const TextArea: React.FC<TextAreaProps> = ({
       return;
     }
 
-    onChangeText(newValue);
+    onChange?.(newValue);
+    onChangeText?.(newValue);
   };
 
   const characterCount = value.length;

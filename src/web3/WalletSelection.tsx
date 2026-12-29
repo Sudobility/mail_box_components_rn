@@ -11,6 +11,11 @@ import { cn } from '../index';
 import { colors } from '@sudobility/design';
 import { WalletIcon, type WalletProvider } from './WalletIcon';
 import { pressProps } from '../index';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../index';
 
 export interface WalletOption {
   id: string;
@@ -20,7 +25,10 @@ export interface WalletOption {
   connecting?: boolean;
   chainType: 'evm' | 'solana';
   connector?: unknown;
-  onPress: () => void;
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
+  onPress?: () => void;
 }
 
 export interface WalletSelectionButtonProps extends ViewProps {
@@ -54,7 +62,7 @@ export const WalletSelectionButton: React.FC<WalletSelectionButtonProps> = ({
 
   return (
     <Pressable
-      {...pressProps(wallet.onPress, isDisabled)}
+      {...pressProps(pressHandler(wallet.onClick, wallet.onPress), isDisabled)}
       disabled={isDisabled}
       accessibilityRole='button'
       accessibilityLabel={`Connect ${wallet.name} wallet for ${wallet.chainType === 'solana' ? 'Solana' : 'Ethereum'} network`}
@@ -102,7 +110,10 @@ export const WalletSelectionButton: React.FC<WalletSelectionButtonProps> = ({
 
 export interface WalletTabProps {
   active: boolean;
-  onPress: () => void;
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
+  onPress?: () => void;
   icon: string;
   label: string;
   color: 'blue' | 'purple';
@@ -110,6 +121,7 @@ export interface WalletTabProps {
 
 export const WalletTab: React.FC<WalletTabProps> = ({
   active,
+  onClick,
   onPress,
   icon,
   label,
@@ -117,7 +129,7 @@ export const WalletTab: React.FC<WalletTabProps> = ({
 }) => {
   return (
     <Pressable
-      {...pressProps(onPress)}
+      {...pressProps(pressHandler(onClick, onPress))}
       accessibilityRole='tab'
       accessibilityState={{ selected: active }}
       className={cn(
@@ -209,14 +221,14 @@ export const WalletSelectionGrid: React.FC<WalletSelectionGridProps> = ({
       <View className='flex-row gap-1 p-1 bg-muted rounded-lg'>
         <WalletTab
           active={activeTab === 'ethereum'}
-          onPress={() => onTabChange('ethereum')}
+          onClick={() => onTabChange('ethereum')}
           icon='⟠'
           label={finalLabels.ethereum}
           color='blue'
         />
         <WalletTab
           active={activeTab === 'solana'}
-          onPress={() => onTabChange('solana')}
+          onClick={() => onTabChange('solana')}
           icon='◎'
           label={finalLabels.solana}
           color='purple'

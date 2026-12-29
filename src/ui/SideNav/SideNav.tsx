@@ -3,6 +3,11 @@ import { View, Text, Pressable } from 'react-native';
 import { cn } from '../../lib/utils';
 import { designTokens } from '@sudobility/design';
 import { pressProps } from '../../lib/a11y';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../../lib/web-events';
 
 const { typography } = designTokens;
 
@@ -13,7 +18,9 @@ export interface NavItem {
   label: string;
   /** Icon component or element */
   icon?: React.ReactNode;
-  /** Press handler */
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: () => void;
   /** Active/selected state */
   active?: boolean;
@@ -50,7 +57,7 @@ export const SideNav: React.FC<SideNavProps> = ({ items, className }) => {
       {items.map(item => (
         <Pressable
           key={item.id}
-          {...pressProps(item.onPress)}
+          {...pressProps(pressHandler(item.onClick, item.onPress))}
           className={cn(
             'flex-row items-center gap-3 px-4 py-3 rounded-lg',
             item.active ? 'bg-primary/10' : 'active:bg-muted'

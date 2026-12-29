@@ -31,6 +31,8 @@ import { TestimonialSlider } from '../TestimonialSlider';
   real implementation is proven in components-rn's own `a11y.test.ts`.
 */
 jest.mock('../../index', () => ({
+  // The real web-event helpers (`pressHandler`): they import nothing at run time.
+  ...jest.requireActual('../../lib/web-events'),
   cn: (...args: unknown[]) => args.filter(Boolean).join(' '),
   pressProps: (onPress?: (e?: unknown) => unknown, disabled?: boolean) => ({
     onPress,

@@ -3,6 +3,11 @@ import { View, Text, Pressable, Linking, type ViewProps } from 'react-native';
 import { cn } from '../index';
 import { colors } from '@sudobility/design';
 import { pressProps } from '../index';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../index';
 
 type BannerVariant = 'default' | 'compact' | 'minimal' | 'vibrant';
 type BannerSize = 'default' | 'compact' | 'large';
@@ -18,6 +23,12 @@ export interface FreeEmailBannerProps extends ViewProps {
   onDismiss?: () => void;
   isDismissible?: boolean;
   dismissAriaLabel?: string;
+  /**
+   * Called when the call to action is pressed, with a web-style event. An
+   * `http` `ctaLink` then opens unless the handler calls `e.preventDefault()`.
+   */
+  onCtaClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onCtaClick`. Removed in the next release. */
   onCtaPress?: () => void;
 }
 
@@ -94,16 +105,19 @@ export const FreeEmailBanner: React.FC<FreeEmailBannerProps> = ({
   onDismiss,
   isDismissible = false,
   dismissAriaLabel = 'Dismiss banner',
+  onCtaClick,
   onCtaPress,
   ...props
 }) => {
-  const handleCtaPress = () => {
-    if (onCtaPress) {
-      onCtaPress();
-    } else if (ctaLink.startsWith('http')) {
-      Linking.openURL(ctaLink);
-    }
-  };
+  // The deprecated `onCtaPress` replaces the link, as it always did.
+  const handleCtaPress = pressHandler(onCtaClick, onCtaPress, {
+    onPressed:
+      onCtaPress || !ctaLink.startsWith('http')
+        ? undefined
+        : () => {
+            void Linking.openURL(ctaLink);
+          },
+  });
 
   return (
     <View

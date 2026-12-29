@@ -2,10 +2,16 @@ import * as React from 'react';
 import { View, Text } from 'react-native';
 import { cn } from '../../lib/utils';
 import { colors } from '@sudobility/design';
+import { useIconColor } from '../../lib/icon-color';
+import { renderIcon, type IconLike } from '../../lib/web-content';
 
 export interface IconTextProps {
   /** Icon element to display */
-  icon: React.ReactNode;
+  icon: IconLike;
+  /** Icon size, as on web (`xs` 12 … `xl` 32 points). */
+  iconSize?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  /** Classes for the icon (web: on the icon component). */
+  iconClassName?: string;
   /** Text content */
   children: React.ReactNode;
   /** Icon position */
@@ -47,9 +53,24 @@ export interface IconTextProps {
  * </IconText>
  * ```
  */
+/** Points for each web icon size (`h-3` … `h-8`). */
+const ICON_SIZE = { xs: 12, sm: 16, md: 20, lg: 24, xl: 32 } as const;
+
+/** The theme colour each variant gives the icon (its text classes). */
+const VARIANT_TOKEN = {
+  default: 'mutedForeground',
+  primary: 'info',
+  success: 'success',
+  warning: 'warning',
+  danger: 'destructive',
+  muted: 'mutedForeground',
+} as const;
+
 export const IconText: React.FC<IconTextProps> = ({
   icon,
   children,
+  iconSize = 'md',
+  iconClassName,
   iconPosition = 'left',
   gap = 'md',
   align = 'left',
@@ -89,6 +110,8 @@ export const IconText: React.FC<IconTextProps> = ({
     muted: 'text-muted-foreground',
   };
 
+  const iconColor = useIconColor(VARIANT_TOKEN[variant]);
+
   // Layout based on icon position
   const layoutClasses = {
     left: 'flex-row items-center',
@@ -106,7 +129,11 @@ export const IconText: React.FC<IconTextProps> = ({
         className
       )}
     >
-      {icon}
+      {renderIcon(icon, {
+        className: iconClassName,
+        color: iconColor,
+        size: ICON_SIZE[iconSize],
+      })}
       <Text
         className={cn(
           variantClasses[variant],

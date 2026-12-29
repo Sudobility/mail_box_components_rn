@@ -25,7 +25,10 @@ export interface LoginModalProps extends Omit<
   LoginViewProps,
   'mode' | 'onModeChange' | 'className' | 'style'
 > {
-  visible: boolean;
+  /** Whether the modal is open (the web name). */
+  open?: boolean;
+  /** @deprecated Use `open`. Removed in the next release. */
+  visible?: boolean;
   /** The close button, the backdrop, hardware Back — and a successful sign-in. */
   onClose: () => void;
   modalText?: Partial<LoginModalText>;
@@ -47,13 +50,15 @@ export interface LoginModalProps extends Omit<
  * told.
  */
 export function LoginModal({
-  visible,
+  open,
+  visible: deprecatedVisible,
   onClose,
   onSuccess,
   modalText,
   initialMode = 'signIn',
   ...view
 }: LoginModalProps) {
+  const visible = open ?? deprecatedVisible ?? false;
   const text = { ...DEFAULT_LOGIN_MODAL_TEXT, ...modalText };
   const [requestedMode, setMode] = React.useState<LoginViewMode>(initialMode);
   // Every opening starts afresh on `initialMode`, not where the last one

@@ -41,6 +41,9 @@ export interface AuditLogProps {
   entries: AuditEntry[];
   title?: string;
   maxHeight?: number;
+  /** Called when pressed. */
+  onEntryClick?: (entry: AuditEntry) => void;
+  /** @deprecated Use `onEntryClick`. Removed in the next release. */
   onEntryPress?: (entry: AuditEntry) => void;
   className?: string;
 }
@@ -130,6 +133,7 @@ export const AuditLog: React.FC<AuditLogProps> = ({
   entries,
   title,
   maxHeight = 500,
+  onEntryClick,
   onEntryPress,
   className,
 }) => {
@@ -204,11 +208,14 @@ export const AuditLog: React.FC<AuditLogProps> = ({
             </View>
           );
 
-          if (onEntryPress) {
+          if (onEntryClick || onEntryPress) {
             return (
               <Pressable
                 key={entry.id}
-                {...pressProps(() => onEntryPress(entry))}
+                {...pressProps(() => {
+                  onEntryClick?.(entry);
+                  onEntryPress?.(entry);
+                })}
                 accessibilityRole='button'
               >
                 {content}

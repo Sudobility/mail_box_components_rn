@@ -24,7 +24,7 @@ export interface ActionButtonProps extends Omit<ButtonProps, 'children'> {
  * @example
  * ```tsx
  * <ActionButton
- *   onPress={handleSave}
+ *   onClick={handleSave}
  *   isLoading={isSaving}
  *   loadingText="Saving..."
  *   variant="default"

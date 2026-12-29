@@ -27,6 +27,8 @@ export interface ScrollSpyProps {
   /** Active section change handler */
   onActiveChange?: (id: string) => void;
   /** Section press handler - called when user taps a section link */
+  onSectionClick?: (id: string) => void;
+  /** @deprecated Use `onSectionClick`. Removed in the next release. */
   onSectionPress?: (id: string) => void;
   /** Show subsections */
   showSubsections?: boolean;
@@ -49,7 +51,7 @@ export interface ScrollSpyProps {
  *     { id: 'pricing', label: 'Pricing' }
  *   ]}
  *   activeId={activeSection}
- *   onSectionPress={(id) => scrollToSection(id)}
+ *   onSectionClick={(id) => scrollToSection(id)}
  * />
  * ```
  */
@@ -57,6 +59,7 @@ export const ScrollSpy: React.FC<ScrollSpyProps> = ({
   sections,
   activeId,
   onActiveChange,
+  onSectionClick,
   onSectionPress,
   showSubsections = true,
   className,
@@ -65,8 +68,9 @@ export const ScrollSpy: React.FC<ScrollSpyProps> = ({
     if (onActiveChange) {
       onActiveChange(id);
     }
-    if (onSectionPress) {
-      onSectionPress(id);
+    if (onSectionClick || onSectionPress) {
+      onSectionClick?.(id);
+      onSectionPress?.(id);
     }
   };
 

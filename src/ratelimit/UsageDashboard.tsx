@@ -1,193 +1,227 @@
+/**
+ * UsageDashboard: one bar per rate-limit period (used / limit, remaining,
+ * time to reset) with an optional upgrade button.
+ *
+ * RN counterpart of the web's `UsageDashboard`
+ * (`@sudobility/components/ratelimit`): the same props, drawn with semantic
+ * colour classes. It does not scroll; put it in the screen's `ScrollView`.
+ */
+import React from 'react';
 import { View, Text, Pressable } from 'react-native';
-import { cn } from '../index';
+import { cn, pressProps } from '../index';
 import type {
   UsageDashboardProps,
   UsageBarConfig,
   UsageBarColor,
 } from './types';
-import { pressProps } from '../index';
 
-/**
- * Get color classes based on usage percentage
- */
-function getUsageColor(
-  current: number,
-  limit: number,
-  colorOverride?: UsageBarColor
-): {
-  bg: string;
-  text: string;
-} {
-  if (colorOverride) {
-    const colorMap: Record<UsageBarColor, { bg: string; text: string }> = {
-      green: { bg: 'bg-success', text: 'text-success' },
-      yellow: {
-        bg: 'bg-warning',
-        text: 'text-warning',
-      },
-      orange: {
-        bg: 'bg-warning',
-        text: 'text-warning',
-      },
-      red: { bg: 'bg-destructive', text: 'text-destructive' },
-      blue: { bg: 'bg-primary', text: 'text-primary' },
-      gray: { bg: 'bg-muted', text: 'text-muted-foreground' },
-    };
-    return colorMap[colorOverride];
-  }
+const barColorClass: Record<UsageBarColor, string> = {
+  blue: 'bg-primary',
+  green: 'bg-success',
+  yellow: 'bg-warning',
+  red: 'bg-destructive',
+  purple: 'bg-accent',
+};
 
-  const percentage = limit > 0 ? (current / limit) * 100 : 0;
-
-  if (percentage >= 90) {
-    return { bg: 'bg-destructive', text: 'text-destructive' };
-  } else if (percentage >= 75) {
-    return {
-      bg: 'bg-warning',
-      text: 'text-warning',
-    };
-  } else if (percentage >= 50) {
-    return {
-      bg: 'bg-warning',
-      text: 'text-warning',
-    };
-  } else {
-    return { bg: 'bg-success', text: 'text-success' };
-  }
+function getPercentage(used: number, limit: number | null): number {
+  if (limit === null || limit === 0) return 0;
+  return Math.min(100, (used / limit) * 100);
 }
 
-/**
- * Single usage bar component
- */
-interface UsageBarProps {
-  config: UsageBarConfig;
-  showPercentage?: boolean;
-  showRemaining?: boolean;
-  onPress?: () => void;
+function getAutoColor(used: number, limit: number | null): UsageBarColor {
+  if (limit === null) return 'green';
+  const percentage = getPercentage(used, limit);
+  if (percentage >= 90) return 'red';
+  if (percentage >= 70) return 'yellow';
+  return 'blue';
+}
+
+/** Time until `resetsAt`, as the web shows it: `45m`, `3h 20m`, `2d 4h`. */
+export function formatResetTime(resetsAt: string, now = new Date()): string {
+  const diffMs = new Date(resetsAt).getTime() - now.getTime();
+  if (diffMs <= 0) return 'now';
+
+  const diffMinutes = Math.floor(diffMs / (1000 * 60));
+  const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+  if (diffMinutes < 60) return `${diffMinutes}m`;
+  if (diffHours < 24) {
+    const mins = diffMinutes % 60;
+    return mins > 0 ? `${diffHours}h ${mins}m` : `${diffHours}h`;
+  }
+  const hours = diffHours % 24;
+  return hours > 0 ? `${diffDays}d ${hours}h` : `${diffDays}d`;
+}
+
+interface BarLabels {
+  usedLabel: string;
+  limitLabel: string;
+  unlimitedLabel: string;
+  remainingLabel: string;
+  resetsLabel: string;
 }
 
 function UsageBar({
   config,
-  showPercentage = true,
-  showRemaining = true,
-  onPress,
-}: UsageBarProps) {
-  const { label, current, limit, subtitle, colorOverride } = config;
-  const percentage = limit > 0 ? Math.min((current / limit) * 100, 100) : 0;
-  const remaining = Math.max(limit - current, 0);
-  const colors = getUsageColor(current, limit, colorOverride);
+  showPercentage,
+  showRemaining,
+  labels,
+}: {
+  config: UsageBarConfig;
+  showPercentage: boolean;
+  showRemaining: boolean;
+  labels: BarLabels;
+}) {
+  const { label, used, limit, color, resetsAt } = config;
+  const percentage = getPercentage(used, limit);
+  const barColor = color ?? getAutoColor(used, limit);
+  const remaining = limit !== null ? Math.max(0, limit - used) : null;
 
-  const content = (
-    <View className='mb-4'>
-      {/* Header row */}
-      <View className='flex-row justify-between items-center mb-2'>
-        <View className='flex-1'>
-          <Text className='text-sm font-medium text-foreground'>{label}</Text>
-          {subtitle && (
-            <Text className='text-xs text-muted-foreground'>{subtitle}</Text>
-          )}
-        </View>
-        <View className='flex-row items-center gap-2'>
-          {showRemaining && (
-            <Text className='text-xs text-muted-foreground'>
-              {remaining.toLocaleString()} remaining
-            </Text>
-          )}
-          <Text className={cn('text-sm font-semibold', colors.text)}>
-            {current.toLocaleString()} / {limit.toLocaleString()}
-          </Text>
-        </View>
-      </View>
+  const summary =
+    limit === null
+      ? `${used.toLocaleString()} ${labels.usedLabel} (${labels.unlimitedLabel})`
+      : `${used.toLocaleString()} ${labels.usedLabel} / ${limit.toLocaleString()} ${labels.limitLabel}`;
 
-      {/* Progress bar */}
-      <View className='h-2.5 bg-muted rounded-full overflow-hidden'>
-        <View
-          className={cn('h-full rounded-full', colors.bg)}
-          style={{ width: `${percentage}%` }}
-        />
-      </View>
-
-      {/* Percentage label */}
-      {showPercentage && (
-        <View className='flex-row justify-end mt-1'>
-          <Text className={cn('text-xs font-medium', colors.text)}>
-            {percentage.toFixed(1)}%
-          </Text>
-        </View>
-      )}
-    </View>
-  );
-
-  if (onPress) {
-    return (
-      <Pressable
-        {...pressProps(onPress)}
-        className='active:opacity-80'
-        accessibilityRole='button'
-        accessibilityLabel={`${label}: ${current} of ${limit} used`}
-      >
-        {content}
-      </Pressable>
-    );
-  }
-
-  return content;
-}
-
-/**
- * UsageDashboard component displays multiple usage bars for different time periods
- */
-export function UsageDashboard({
-  bars,
-  title,
-  subtitle,
-  showPercentage = true,
-  showRemaining = true,
-  onBarPress,
-  className,
-}: UsageDashboardProps) {
   return (
     <View
-      className={cn('bg-card rounded-xl p-4 shadow-sm', className)}
-      accessibilityRole='none'
-      accessibilityLabel={title || 'Usage Dashboard'}
+      className='gap-2'
+      accessible
+      accessibilityRole={limit === null ? undefined : 'progressbar'}
+      accessibilityLabel={`${label}: ${summary}`}
+      accessibilityValue={
+        limit === null
+          ? undefined
+          : { min: 0, max: 100, now: Math.round(percentage) }
+      }
     >
-      {/* Header */}
-      {(title || subtitle) && (
-        <View className='mb-4'>
-          {title && (
-            <Text className='text-lg font-semibold text-foreground'>
-              {title}
-            </Text>
-          )}
-          {subtitle && (
-            <Text className='text-sm text-muted-foreground mt-1'>
-              {subtitle}
+      <View className='flex-row items-center justify-between gap-2'>
+        <Text className='text-sm font-medium text-foreground'>{label}</Text>
+        <Text className='flex-shrink text-right text-sm text-muted-foreground'>
+          {summary}
+        </Text>
+      </View>
+
+      {limit === null ? (
+        <View className='h-3 w-full rounded-full bg-success/10'>
+          <View className='h-full w-full rounded-full bg-success/20' />
+        </View>
+      ) : (
+        <View>
+          <View className='h-3 w-full overflow-hidden rounded-full bg-muted'>
+            <View
+              className={cn('h-full rounded-full', barColorClass[barColor])}
+              style={{ width: `${percentage}%` }}
+            />
+          </View>
+          {showPercentage && (
+            <Text className='mt-1 self-end text-xs text-muted-foreground'>
+              {percentage.toFixed(0)}%
             </Text>
           )}
         </View>
       )}
 
-      {/* Usage bars */}
-      <View>
-        {bars.map((bar, index) => (
+      <View className='flex-row items-center justify-between'>
+        {showRemaining && remaining !== null ? (
+          <Text className='text-xs text-muted-foreground'>
+            {remaining.toLocaleString()} {labels.remainingLabel}
+          </Text>
+        ) : (
+          <View />
+        )}
+        {resetsAt ? (
+          <Text className='text-xs text-muted-foreground'>
+            {labels.resetsLabel} {formatResetTime(resetsAt)}
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const defaultLabels = {
+  title: 'Usage',
+  usedLabel: 'used',
+  limitLabel: 'limit',
+  unlimitedLabel: 'Unlimited',
+  remainingLabel: 'remaining',
+  resetsLabel: 'Resets in',
+};
+
+export const UsageDashboard: React.FC<UsageDashboardProps> = ({
+  usageBars,
+  currentTierName,
+  labels: customLabels,
+  onUpgradeClick,
+  upgradeButtonLabel = 'Upgrade',
+  className,
+  showPercentage = true,
+  showRemaining = true,
+  onTrack,
+  trackingLabel,
+  componentName = 'UsageDashboard',
+}) => {
+  const labels = { ...defaultLabels, ...customLabels };
+
+  const handleUpgradeClick = () => {
+    onTrack?.({ action: 'upgrade_click', trackingLabel, componentName });
+    onUpgradeClick?.();
+  };
+
+  return (
+    <View
+      className={cn('rounded-lg border border-border bg-card p-6', className)}
+    >
+      <View className='mb-6 flex-row items-center justify-between gap-4'>
+        <View className='flex-shrink'>
+          <Text
+            className='text-lg font-semibold text-foreground'
+            accessibilityRole='header'
+          >
+            {labels.title}
+          </Text>
+          {currentTierName ? (
+            <Text className='text-sm text-muted-foreground'>
+              {currentTierName}
+            </Text>
+          ) : null}
+        </View>
+        {onUpgradeClick && (
+          <Pressable
+            {...pressProps(handleUpgradeClick)}
+            accessibilityRole='button'
+            accessibilityLabel={upgradeButtonLabel}
+            className='min-h-[44px] justify-center rounded-md bg-primary px-4 py-2 active:opacity-80'
+          >
+            <Text className='text-sm font-medium text-primary-foreground'>
+              {upgradeButtonLabel}
+            </Text>
+          </Pressable>
+        )}
+      </View>
+
+      <View className='gap-6'>
+        {usageBars.map((bar, index) => (
           <UsageBar
             key={`${bar.label}-${index}`}
             config={bar}
             showPercentage={showPercentage}
             showRemaining={showRemaining}
-            onPress={onBarPress ? () => onBarPress(bar, index) : undefined}
+            labels={{
+              usedLabel: labels.usedLabel ?? defaultLabels.usedLabel,
+              limitLabel: labels.limitLabel ?? defaultLabels.limitLabel,
+              unlimitedLabel:
+                labels.unlimitedLabel ?? defaultLabels.unlimitedLabel,
+              remainingLabel:
+                labels.remainingLabel ?? defaultLabels.remainingLabel,
+              resetsLabel: labels.resetsLabel ?? defaultLabels.resetsLabel,
+            }}
           />
         ))}
       </View>
-
-      {/* Empty state */}
-      {bars.length === 0 && (
-        <View className='py-8 items-center'>
-          <Text className='text-muted-foreground'>No usage data available</Text>
-        </View>
-      )}
     </View>
   );
-}
+};
 
 export default UsageDashboard;

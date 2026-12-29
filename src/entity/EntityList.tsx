@@ -96,7 +96,7 @@ export const EntityList: React.FC<EntityListProps> = ({
           key={entity.id}
           entity={entity}
           isSelected={entity.entitySlug === selectedSlug}
-          onPress={onSelect ? () => handleSelect(entity) : undefined}
+          onClick={onSelect ? () => handleSelect(entity) : undefined}
           onTrack={onTrack}
           trackingLabel={trackingLabel}
         />

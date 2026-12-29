@@ -4,6 +4,11 @@ import { cn } from '../../lib/utils';
 import { themeCached } from '../../lib/theme-cache';
 import { colors, designTokens } from '@sudobility/design';
 import { pressProps } from '../../lib/a11y';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../../lib/web-events';
 
 /**
  * Split combined DS badge color strings (which include both bg-* and text-*)
@@ -55,7 +60,9 @@ export interface BadgeProps {
   pill?: boolean;
   /** Render as outline style */
   outline?: boolean;
-  /** Press handler */
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: () => void;
   /** Dismissible badge with close button */
   dismissible?: boolean;
@@ -90,6 +97,7 @@ export const Badge: React.FC<BadgeProps> = ({
   dot = false,
   pill = false,
   outline = false,
+  onClick,
   onPress,
   dismissible = false,
   onDismiss,
@@ -216,10 +224,10 @@ export const Badge: React.FC<BadgeProps> = ({
     </>
   );
 
-  if (onPress) {
+  if (onClick || onPress) {
     return (
       <Pressable
-        {...pressProps(onPress)}
+        {...pressProps(pressHandler(onClick, onPress))}
         className={containerClasses}
         accessibilityRole='button'
       >

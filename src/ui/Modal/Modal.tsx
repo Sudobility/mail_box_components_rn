@@ -58,8 +58,8 @@ export interface ModalProps {
  *     <Text>Are you sure you want to proceed?</Text>
  *   </ModalContent>
  *   <ModalFooter>
- *     <Button onPress={() => setIsOpen(false)}>Cancel</Button>
- *     <Button variant="primary" onPress={handleConfirm}>Confirm</Button>
+ *     <Button onClick={() => setIsOpen(false)}>Cancel</Button>
+ *     <Button variant="primary" onClick={handleConfirm}>Confirm</Button>
  *   </ModalFooter>
  * </Modal>
  * ```

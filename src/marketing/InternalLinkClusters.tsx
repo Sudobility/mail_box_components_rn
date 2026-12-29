@@ -9,6 +9,9 @@ export interface InternalLinkProps {
   children: React.ReactNode;
   className?: string;
   variant?: 'primary' | 'secondary' | 'subtle';
+  /** Called with `to` when the link is pressed. */
+  onClick?: (url: string) => void;
+  /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: (url: string) => void;
 }
 
@@ -23,10 +26,14 @@ export const InternalLink: React.FC<InternalLinkProps> = ({
   children,
   className,
   variant = 'primary',
+  onClick,
   onPress,
 }) => (
   <Pressable
-    {...pressProps(() => onPress?.(to))}
+    {...pressProps(() => {
+      onClick?.(to);
+      onPress?.(to);
+    })}
     accessibilityRole='link'
     accessibilityLabel={
       typeof children === 'string' ? `Navigate to ${children}` : undefined
@@ -45,6 +52,9 @@ type ClusterType = 'gettingStarted' | 'benefits' | 'technical' | 'integration';
 export interface TopicClusterLinksProps extends ViewProps {
   cluster: ClusterType;
   context?: string;
+  /** Called with the link's URL when a link is pressed. */
+  onLinkClick?: (url: string) => void;
+  /** @deprecated Use `onLinkClick`. Removed in the next release. */
   onLinkPress?: (url: string) => void;
 }
 
@@ -103,6 +113,7 @@ const LINK_TEXTS: Record<ClusterType, Record<string, string>> = {
 export const TopicClusterLinks: React.FC<TopicClusterLinksProps> = ({
   cluster,
   className,
+  onLinkClick,
   onLinkPress,
   ...props
 }) => {
@@ -113,7 +124,12 @@ export const TopicClusterLinks: React.FC<TopicClusterLinksProps> = ({
     <View className={cn('flex-row flex-wrap gap-2', className)} {...props}>
       {Object.entries(links).map(([key, url], index) => (
         <React.Fragment key={key}>
-          <InternalLink to={url} variant='primary' onPress={onLinkPress}>
+          <InternalLink
+            to={url}
+            variant='primary'
+            onClick={onLinkClick}
+            onPress={onLinkPress}
+          >
             {texts[key]}
           </InternalLink>
           {index < Object.keys(links).length - 1 && (
@@ -132,6 +148,9 @@ export interface RelatedLinksProps extends ViewProps {
     url: string;
     variant?: 'primary' | 'secondary' | 'subtle';
   }>;
+  /** Called with the link's URL when a link is pressed. */
+  onLinkClick?: (url: string) => void;
+  /** @deprecated Use `onLinkClick`. Removed in the next release. */
   onLinkPress?: (url: string) => void;
 }
 
@@ -139,6 +158,7 @@ export const RelatedLinks: React.FC<RelatedLinksProps> = ({
   title = 'Related:',
   links,
   className,
+  onLinkClick,
   onLinkPress,
   ...props
 }) => (
@@ -159,6 +179,7 @@ export const RelatedLinks: React.FC<RelatedLinksProps> = ({
           <InternalLink
             to={link.url}
             variant={link.variant || 'primary'}
+            onClick={onLinkClick}
             onPress={onLinkPress}
           >
             {link.text}

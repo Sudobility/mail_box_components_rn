@@ -1,7 +1,19 @@
 import React from 'react';
-import { View, Text, Image, Pressable, type ViewProps } from 'react-native';
+import {
+  View,
+  Text,
+  Image,
+  Pressable,
+  type GestureResponderEvent,
+  type ViewProps,
+} from 'react-native';
 import { cn, pressProps } from '../index';
 import { colors, textVariants, designTokens } from '@sudobility/design';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../index';
 
 /** Tracking data for ProductCard actions */
 export interface ProductCardTrackingData {
@@ -27,7 +39,9 @@ export interface ProductCardProps extends Omit<ViewProps, 'children'> {
   badge?: string;
   /** Badge variant */
   badgeVariant?: 'sale' | 'new' | 'featured';
-  /** Press handler */
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: () => void;
   /** Add to cart handler */
   onAddToCart?: () => void;
@@ -56,6 +70,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   reviewCount,
   badge,
   badgeVariant = 'new',
+  onClick,
   onPress,
   onAddToCart,
   className,
@@ -74,9 +89,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     ? Math.round(((originalPrice - price) / originalPrice) * 100)
     : 0;
 
-  const handlePress = () => {
+  const handlePress = (event: GestureResponderEvent) => {
     onTrack?.({ action: 'click', trackingLabel, componentName });
-    onPress?.();
+    pressHandler(onClick, onPress)?.(event);
   };
 
   const handleAddToCart = () => {
@@ -184,7 +199,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     </>
   );
 
-  if (onPress) {
+  if (onClick || onPress) {
     return (
       <Pressable
         {...pressProps(handlePress)}

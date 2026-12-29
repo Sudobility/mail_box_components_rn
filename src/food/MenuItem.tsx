@@ -1,7 +1,17 @@
 import React from 'react';
-import { View, Text, Pressable } from 'react-native';
+import {
+  View,
+  Text,
+  Pressable,
+  type GestureResponderEvent,
+} from 'react-native';
 import { cn, pressProps } from '../index';
 import { textVariants } from '@sudobility/design';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../index';
 
 /** Tracking data for MenuItem actions */
 export interface MenuItemTrackingData {
@@ -15,7 +25,9 @@ export interface MenuItemProps {
   children: React.ReactNode;
   /** Icon component */
   icon?: React.ComponentType<{ className?: string }>;
-  /** Press handler */
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: () => void;
   /** Disabled state */
   disabled?: boolean;
@@ -45,10 +57,10 @@ export interface MenuItemProps {
  *
  * @example
  * ```tsx
- * <MenuItem icon={CogIcon} onPress={openSettings}>
+ * <MenuItem icon={CogIcon} onClick={openSettings}>
  *   Settings
  * </MenuItem>
- * <MenuItem icon={TrashIcon} onPress={deleteItem} danger>
+ * <MenuItem icon={TrashIcon} onClick={deleteItem} danger>
  *   Delete
  * </MenuItem>
  * ```
@@ -56,6 +68,7 @@ export interface MenuItemProps {
 export const MenuItem: React.FC<MenuItemProps> = ({
   children,
   icon: Icon,
+  onClick,
   onPress,
   disabled = false,
   danger = false,
@@ -67,10 +80,10 @@ export const MenuItem: React.FC<MenuItemProps> = ({
   trackingLabel,
   componentName = 'MenuItem',
 }) => {
-  const handlePress = () => {
+  const handlePress = (event: GestureResponderEvent) => {
     if (disabled) return;
     onTrack?.({ action: 'click', trackingLabel, componentName });
-    onPress?.();
+    pressHandler(onClick, onPress)?.(event);
   };
 
   return (

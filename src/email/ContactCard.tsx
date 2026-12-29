@@ -3,12 +3,20 @@ import { View, Text, Image, Pressable, type ViewProps } from 'react-native';
 import { cn, Card } from '../index';
 import { colors, textVariants } from '@sudobility/design';
 import { pressProps } from '../index';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../index';
 
 export interface ContactCardProps extends Omit<ViewProps, 'role'> {
   name: string;
   email: string;
   avatar?: string;
   role?: string;
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: () => void;
 }
 
@@ -20,6 +28,7 @@ export const ContactCard: React.FC<ContactCardProps> = ({
   email,
   avatar,
   role,
+  onClick,
   onPress,
   className,
   ...props
@@ -58,10 +67,10 @@ export const ContactCard: React.FC<ContactCardProps> = ({
     </View>
   );
 
-  if (onPress) {
+  if (onClick || onPress) {
     return (
       <Pressable
-        {...pressProps(onPress)}
+        {...pressProps(pressHandler(onClick, onPress))}
         className={cn('active:opacity-80', className)}
         accessibilityRole='button'
         accessibilityLabel={`Contact ${name}`}

@@ -2,11 +2,18 @@ import * as React from 'react';
 import { Pressable, View } from 'react-native';
 import { cn } from '../../lib/utils';
 import { pressProps } from '../../lib/a11y';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../../lib/web-events';
 
 export interface BackdropProps {
   /** Whether the backdrop is visible */
   isOpen: boolean;
-  /** Press handler for backdrop */
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: () => void;
   /** Backdrop opacity variant */
   opacity?: 'light' | 'medium' | 'dark';
@@ -24,7 +31,7 @@ export interface BackdropProps {
  *
  * @example
  * ```tsx
- * <Backdrop isOpen={isModalOpen} onPress={closeModal}>
+ * <Backdrop isOpen={isModalOpen} onClick={closeModal}>
  *   <View onStartShouldSetResponder={() => true}>
  *     <ModalContent />
  *   </View>
@@ -35,7 +42,7 @@ export interface BackdropProps {
  * ```tsx
  * <Backdrop
  *   isOpen={isDrawerOpen}
- *   onPress={closeDrawer}
+ *   onClick={closeDrawer}
  *   opacity="medium"
  * >
  *   <Drawer />
@@ -44,6 +51,7 @@ export interface BackdropProps {
  */
 export const Backdrop: React.FC<BackdropProps> = ({
   isOpen,
+  onClick,
   onPress,
   opacity = 'medium',
   children,
@@ -61,7 +69,7 @@ export const Backdrop: React.FC<BackdropProps> = ({
   if (children) {
     return (
       <Pressable
-        {...pressProps(onPress)}
+        {...pressProps(pressHandler(onClick, onPress))}
         className={cn('absolute inset-0', opacityClasses[opacity], className)}
         accessibilityRole='none'
       >
@@ -78,7 +86,7 @@ export const Backdrop: React.FC<BackdropProps> = ({
 
   return (
     <Pressable
-      {...pressProps(onPress)}
+      {...pressProps(pressHandler(onClick, onPress))}
       className={cn('absolute inset-0', opacityClasses[opacity], className)}
       accessibilityRole='none'
     />

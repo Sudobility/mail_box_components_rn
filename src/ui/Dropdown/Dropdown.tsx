@@ -1,10 +1,23 @@
 import * as React from 'react';
 import { useState, useRef, useCallback } from 'react';
-import { View, Pressable, Text, TouchableWithoutFeedback } from 'react-native';
+import {
+  View,
+  Pressable,
+  Text,
+  TouchableWithoutFeedback,
+  type GestureResponderEvent,
+} from 'react-native';
 import { ModalHost } from '../ModalHost';
 import { cn } from '../../lib/utils';
 import { designTokens } from '@sudobility/design';
 import { pressProps } from '../../lib/a11y';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../../lib/web-events';
+import { useIconColor } from '../../lib/icon-color';
+import { renderIcon, type IconLike } from '../../lib/web-content';
 
 const { typography } = designTokens;
 
@@ -13,10 +26,15 @@ export interface DropdownItem {
   id: string;
   /** Display label */
   label: string;
-  /** Icon component */
-  icon?: React.ReactNode;
-  /** Press handler */
-  onPress: () => void;
+  /** Icon: a component (`HomeIcon`, as on web) or an element. */
+  icon?: IconLike;
+  /**
+   * Called when the item is pressed, with a web-style event. The menu then
+   * closes unless the handler calls `e.preventDefault()`.
+   */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
+  onPress?: () => void;
   /** Whether item is disabled */
   disabled?: boolean;
   /** Whether to render as separator */
@@ -47,8 +65,8 @@ export interface DropdownProps {
  * <Dropdown
  *   trigger={<Button>Menu</Button>}
  *   items={[
- *     { id: '1', label: 'Edit', onPress: handleEdit },
- *     { id: '2', label: 'Delete', onPress: handleDelete, variant: 'danger' },
+ *     { id: '1', label: 'Edit', onClick: handleEdit },
+ *     { id: '2', label: 'Delete', onClick: handleDelete, variant: 'danger' },
  *   ]}
  * />
  * ```
@@ -60,6 +78,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
   className,
   variant = 'default',
 }) => {
+  const iconColor = useIconColor('foreground');
   const [isOpen, setIsOpen] = useState(false);
   const [triggerLayout, setTriggerLayout] = useState({
     x: 0,
@@ -80,12 +99,16 @@ export const Dropdown: React.FC<DropdownProps> = ({
     setIsOpen(false);
   }, []);
 
-  const handleItemPress = useCallback((item: DropdownItem) => {
-    if (!item.disabled) {
-      item.onPress();
-      setIsOpen(false);
-    }
-  }, []);
+  const handleItemPress = useCallback(
+    (item: DropdownItem, event: GestureResponderEvent) => {
+      if (!item.disabled) {
+        pressHandler(item.onClick, item.onPress, {
+          onPressed: () => setIsOpen(false),
+        })?.(event);
+      }
+    },
+    []
+  );
 
   // Calculate menu position
   const menuStyle = {
@@ -139,7 +162,10 @@ export const Dropdown: React.FC<DropdownProps> = ({
                 ) : (
                   <Pressable
                     key={item.id}
-                    {...pressProps(() => handleItemPress(item), item.disabled)}
+                    {...pressProps(
+                      event => handleItemPress(item, event),
+                      item.disabled
+                    )}
                     disabled={item.disabled}
                     className={cn(
                       'flex-row items-center gap-2 px-4 py-2.5',
@@ -148,7 +174,11 @@ export const Dropdown: React.FC<DropdownProps> = ({
                     accessibilityRole='menuitem'
                     accessibilityState={{ disabled: item.disabled }}
                   >
-                    {item.icon && <View className='w-5 h-5'>{item.icon}</View>}
+                    {!!item.icon && (
+                      <View className='w-5 h-5'>
+                        {renderIcon(item.icon, { size: 20, color: iconColor })}
+                      </View>
+                    )}
                     <Text
                       className={cn(
                         typography.size.sm,

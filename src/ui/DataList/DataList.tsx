@@ -25,6 +25,8 @@ export interface DataListProps<T> {
   /** Row key extractor */
   keyExtractor: (row: T, index: number) => string;
   /** Row press handler */
+  onRowClick?: (row: T, index: number) => void;
+  /** @deprecated Use `onRowClick`. Removed in the next release. */
   onRowPress?: (row: T, index: number) => void;
   /** Compact mode */
   compact?: boolean;
@@ -52,7 +54,7 @@ export interface DataListProps<T> {
  *   ]}
  *   data={users}
  *   keyExtractor={(user) => user.id}
- *   onRowPress={handleRowPress}
+ *   onRowClick={handleRowPress}
  * />
  * ```
  */
@@ -60,6 +62,7 @@ export function DataList<T extends Record<string, unknown>>({
   columns,
   data,
   keyExtractor,
+  onRowClick,
   onRowPress,
   compact = false,
   showHeader = true,
@@ -110,15 +113,21 @@ export function DataList<T extends Record<string, unknown>>({
 
     return (
       <Pressable
-        {...pressProps(() => onRowPress?.(item, index), !onRowPress)}
+        {...pressProps(
+          () => {
+            onRowClick?.(item, index);
+            onRowPress?.(item, index);
+          },
+          !(onRowClick || onRowPress)
+        )}
         className={cn(
           'flex-row border-b border-border',
           isOdd && ui.table.trAlt,
-          onRowPress && 'active:bg-muted'
+          (onRowClick || onRowPress) && 'active:bg-muted'
         )}
-        disabled={!onRowPress}
-        accessibilityRole={onRowPress ? 'button' : 'none'}
-        accessibilityState={{ disabled: !onRowPress }}
+        disabled={!(onRowClick || onRowPress)}
+        accessibilityRole={onRowClick || onRowPress ? 'button' : 'none'}
+        accessibilityState={{ disabled: !(onRowClick || onRowPress) }}
       >
         {columns.map(column => (
           <View

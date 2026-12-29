@@ -3,6 +3,11 @@ import { Text, Pressable, Linking } from 'react-native';
 import { cn } from '../../lib/utils';
 import { textVariants } from '@sudobility/design';
 import { pressProps } from '../../lib/a11y';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../../lib/web-events';
 
 export interface LinkProps {
   /** Link URL */
@@ -17,7 +22,12 @@ export interface LinkProps {
   disabled?: boolean;
   /** Additional className */
   className?: string;
-  /** Press handler (if provided, href is not automatically opened) */
+  /**
+   * Called when pressed, with a web-style event. The link then opens `href`
+   * unless the handler calls `e.preventDefault()`.
+   */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: () => void;
 }
 
@@ -50,6 +60,7 @@ export const Link: React.FC<LinkProps> = ({
   showExternalIcon = false,
   disabled = false,
   className,
+  onClick,
   onPress,
 }) => {
   // Auto-detect external links
@@ -64,14 +75,7 @@ export const Link: React.FC<LinkProps> = ({
     underline: textVariants.link.default(),
   };
 
-  const handlePress = async () => {
-    if (disabled) return;
-
-    if (onPress) {
-      onPress();
-      return;
-    }
-
+  const openUrl = async () => {
     try {
       const supported = await Linking.canOpenURL(href);
       if (supported) {
@@ -81,6 +85,19 @@ export const Link: React.FC<LinkProps> = ({
       console.error('Failed to open URL:', error);
     }
   };
+
+  /*
+    The deprecated `onPress` replaces the navigation, as it always did. With
+    `onClick` the link navigates, as on the web, unless the handler calls
+    `e.preventDefault()`.
+  */
+  const handlePress = pressHandler(onClick, onPress, {
+    onPressed: onPress
+      ? undefined
+      : () => {
+          void openUrl();
+        },
+  });
 
   if (disabled) {
     return (

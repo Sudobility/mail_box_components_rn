@@ -3,6 +3,11 @@ import { View, Text, Pressable } from 'react-native';
 import { cn } from '../../lib/utils';
 import { colors } from '@sudobility/design';
 import { pressProps } from '../../lib/a11y';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../../lib/web-events';
 
 export interface PromotionalBannerProps {
   /** Banner title */
@@ -12,7 +17,9 @@ export interface PromotionalBannerProps {
   /** Button text */
   buttonText: string;
   /** Button press handler */
-  onButtonPress: () => void;
+  onButtonClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onButtonClick`. Removed in the next release. */
+  onButtonPress?: () => void;
   /** Visual variant */
   variant?: 'default' | 'prominent';
   /** Badge text */
@@ -34,7 +41,7 @@ export interface PromotionalBannerProps {
  *   title="Get Started Free"
  *   subtitle="No credit card required"
  *   buttonText="Sign Up"
- *   onButtonPress={handleSignUp}
+ *   onButtonClick={handleSignUp}
  *   badgeText="FREE"
  * />
  * ```
@@ -43,6 +50,7 @@ export const PromotionalBanner: React.FC<PromotionalBannerProps> = ({
   title,
   subtitle,
   buttonText,
+  onButtonClick,
   onButtonPress,
   variant = 'default',
   badgeText = 'FREE',
@@ -91,7 +99,7 @@ export const PromotionalBanner: React.FC<PromotionalBannerProps> = ({
 
           {/* CTA Button -- success button from DS */}
           <Pressable
-            {...pressProps(onButtonPress)}
+            {...pressProps(pressHandler(onButtonClick, onButtonPress))}
             className={cn(
               'bg-success  rounded-lg',
               'flex-row items-center',

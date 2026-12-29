@@ -4,6 +4,11 @@ import { View, Text, Image, Pressable } from 'react-native';
 import { cn } from '../../lib/utils';
 import { statusIndicatorColors } from '@sudobility/design';
 import { pressProps } from '../../lib/a11y';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../../lib/web-events';
 
 export interface AvatarProps {
   /** Image source URL */
@@ -20,7 +25,9 @@ export interface AvatarProps {
   status?: 'online' | 'offline' | 'away' | 'busy';
   /** Additional className */
   className?: string;
-  /** Click handler */
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: () => void;
 }
 
@@ -49,6 +56,7 @@ export const Avatar: React.FC<AvatarProps> = ({
   size = 'md',
   status,
   className,
+  onClick,
   onPress,
 }) => {
   const [imageError, setImageError] = useState(false);
@@ -147,10 +155,10 @@ export const Avatar: React.FC<AvatarProps> = ({
     </View>
   );
 
-  if (onPress) {
+  if (onClick || onPress) {
     return (
       <Pressable
-        {...pressProps(onPress)}
+        {...pressProps(pressHandler(onClick, onPress))}
         accessibilityRole='button'
         accessibilityLabel={alt}
       >

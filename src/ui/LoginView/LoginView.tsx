@@ -274,7 +274,7 @@ export function LoginView({
       key='google'
       variant='outline'
       accessibilityLabel={text.signInWithGoogle}
-      onPress={() => void attempt(onGoogleSignIn)}
+      onClick={() => void attempt(onGoogleSignIn)}
       disabled={busy}
     >
       {/*
@@ -296,7 +296,7 @@ export function LoginView({
       key='apple'
       variant='outline'
       accessibilityLabel={text.signInWithApple}
-      onPress={() => void attempt(onAppleSignIn)}
+      onClick={() => void attempt(onAppleSignIn)}
       disabled={busy}
     >
       <View className='flex-row items-center justify-center gap-2'>
@@ -320,7 +320,7 @@ export function LoginView({
     <Button
       variant='link'
       textClassName={cn('text-sm font-medium', linkClassName)}
-      onPress={() => goTo('signIn')}
+      onClick={() => goTo('signIn')}
       disabled={busy}
     >
       {text.backToSignIn}
@@ -333,7 +333,7 @@ export function LoginView({
       <Button
         variant='link'
         textClassName={cn('text-sm font-medium', linkClassName)}
-        onPress={toggleMode}
+        onClick={toggleMode}
         disabled={busy}
       >
         {creating ? text.signIn : text.signUp}
@@ -436,7 +436,7 @@ export function LoginView({
                   <Button
                     variant='link'
                     textClassName={cn('text-sm font-medium', linkClassName)}
-                    onPress={() => goTo('resetPassword')}
+                    onClick={() => goTo('resetPassword')}
                     disabled={busy}
                   >
                     {text.forgotPassword}
@@ -449,7 +449,7 @@ export function LoginView({
 
         <Button
           variant='primary'
-          onPress={resetting ? () => void sendReset() : submit}
+          onClick={resetting ? () => void sendReset() : submit}
           disabled={busy}
           loading={busy}
         >

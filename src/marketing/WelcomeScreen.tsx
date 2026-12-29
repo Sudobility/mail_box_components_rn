@@ -1,6 +1,11 @@
 import React from 'react';
 import { View, Text, type ViewProps } from 'react-native';
-import { cn, Button } from '../index';
+import {
+  cn,
+  Button,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../index';
 import { textVariants } from '@sudobility/design';
 
 export interface WelcomeScreenProps extends ViewProps {
@@ -10,7 +15,13 @@ export interface WelcomeScreenProps extends ViewProps {
   illustration?: React.ReactNode;
   primaryButtonText?: string;
   secondaryButtonText?: string;
+  /** Called when the primary button is pressed, with a web-style event. */
+  onPrimaryClick?: WebEventHandler<WebPointerEvent>;
+  /** Called when the secondary button is pressed, with a web-style event. */
+  onSecondaryClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onPrimaryClick`. Removed in the next release. */
   onPrimaryPress?: () => void;
+  /** @deprecated Use `onSecondaryClick`. Removed in the next release. */
   onSecondaryPress?: () => void;
 }
 
@@ -24,6 +35,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
   illustration,
   primaryButtonText = 'Get Started',
   secondaryButtonText,
+  onPrimaryClick,
+  onSecondaryClick,
   onPrimaryPress,
   onSecondaryPress,
   className,
@@ -60,6 +73,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
         <Button
           variant='primary'
           size='lg'
+          onClick={onPrimaryClick}
           onPress={onPrimaryPress}
           className='w-full'
         >
@@ -70,6 +84,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           <Button
             variant='ghost'
             size='lg'
+            onClick={onSecondaryClick}
             onPress={onSecondaryPress}
             className='w-full'
           >

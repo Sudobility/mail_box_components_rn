@@ -3,6 +3,11 @@ import { View, Text, Pressable } from 'react-native';
 import { cn, Card } from '../index';
 import { getStatusIndicatorColor, textVariants } from '@sudobility/design';
 import { pressProps } from '../index';
+import {
+  pressHandler,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../index';
 
 export type SystemStatus = 'operational' | 'degraded' | 'major-outage';
 
@@ -11,6 +16,9 @@ export interface SystemStatusIndicatorProps {
   systemName: string;
   description?: string;
   lastChecked?: Date;
+  /** Called when pressed, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
+  /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: () => void;
   className?: string;
 }
@@ -36,6 +44,7 @@ export const SystemStatusIndicator: React.FC<SystemStatusIndicatorProps> = ({
   systemName,
   description,
   lastChecked,
+  onClick,
   onPress,
   className,
 }) => {
@@ -72,9 +81,12 @@ export const SystemStatusIndicator: React.FC<SystemStatusIndicatorProps> = ({
     </Card>
   );
 
-  if (onPress) {
+  if (onClick || onPress) {
     return (
-      <Pressable {...pressProps(onPress)} accessibilityRole='button'>
+      <Pressable
+        {...pressProps(pressHandler(onClick, onPress))}
+        accessibilityRole='button'
+      >
         {content}
       </Pressable>
     );
