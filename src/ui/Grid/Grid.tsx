@@ -1,14 +1,40 @@
 import * as React from 'react';
-import { View, Dimensions } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { cn } from '../../lib/utils';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+/** A `Grid`'s column count: one number, or one per breakpoint. */
+export type GridCols =
+  number | { sm?: number; md?: number; lg?: number; xl?: number };
+
+/** Tailwind's breakpoints, which the web `Grid`'s responsive columns use. */
+const BREAKPOINTS = { md: 768, lg: 1024, xl: 1280 } as const;
+
+/**
+ * The column count for a window `width`: a number as it is; a per-breakpoint
+ * object as the web reads it (`sm` the base, then the widest of `md`/`lg`/
+ * `xl` the window reaches). At least 1.
+ */
+export function resolveGridCols(cols: GridCols, width: number): number {
+  let n: number | undefined;
+  if (typeof cols === 'number') {
+    n = cols;
+  } else {
+    n = cols.sm;
+    if (cols.md !== undefined && width >= BREAKPOINTS.md) n = cols.md;
+    if (cols.lg !== undefined && width >= BREAKPOINTS.lg) n = cols.lg;
+    if (cols.xl !== undefined && width >= BREAKPOINTS.xl) n = cols.xl;
+  }
+  return n !== undefined && n >= 1 ? Math.floor(n) : 1;
+}
 
 export interface GridProps {
   /** Grid content */
   children: React.ReactNode;
-  /** Number of columns */
-  cols?: 1 | 2 | 3 | 4 | 5 | 6;
+  /**
+   * Number of columns: a number, or one per breakpoint (`sm` the base,
+   * `md`/`lg`/`xl` from Tailwind's widths up, by window width), as on web.
+   */
+  cols?: GridCols;
   /** Gap between items */
   gap?: 'none' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
   /** Align items */
@@ -88,13 +114,15 @@ export const Grid: React.FC<GridProps> = ({
   };
 
   const gapValue = gapValues[gap];
+  const { width: windowWidth } = useWindowDimensions();
+  const colCount = resolveGridCols(cols, windowWidth);
 
   // Calculate item width based on columns and gap
   // Note: In RN, we need to calculate this manually
   const getItemWidth = (span: number = 1) => {
-    const totalGap = gapValue * (cols - 1);
-    const availableWidth = SCREEN_WIDTH - 32; // Account for container padding
-    const columnWidth = (availableWidth - totalGap) / cols;
+    const totalGap = gapValue * (colCount - 1);
+    const availableWidth = windowWidth - 32; // Account for container padding
+    const columnWidth = (availableWidth - totalGap) / colCount;
     return columnWidth * span + gapValue * (span - 1);
   };
 

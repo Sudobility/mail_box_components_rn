@@ -1,7 +1,9 @@
 import * as React from 'react';
-import { Text, TextProps } from 'react-native';
+import { Text, type GestureResponderEvent, TextProps } from 'react-native';
 import { cn } from '../../lib/utils';
 import { textVariants } from '@sudobility/design';
+import { pressProps } from '../../lib/a11y';
+import { focusField, labelNativeId } from '../../lib/web-input-attrs';
 
 export interface LabelProps extends TextProps {
   /** Label content */
@@ -12,6 +14,13 @@ export interface LabelProps extends TextProps {
   disabled?: boolean;
   /** Additional className */
   className?: string;
+  /**
+   * The `id` of the field this labels, as on web. The label takes the
+   * `nativeID` the `Input`/`TextArea` with that `id` is labelled by (its
+   * `aria-labelledby`), and a press focuses that field, as a web
+   * `<label for>` does.
+   */
+  htmlFor?: string;
 }
 
 /**
@@ -32,10 +41,24 @@ export interface LabelProps extends TextProps {
  * ```
  */
 export const Label = React.forwardRef<Text, LabelProps>(
-  ({ children, required, disabled, className, ...props }, ref) => {
+  (
+    { children, required, disabled, className, htmlFor, onPress, ...props },
+    ref
+  ) => {
+    const handlePress =
+      htmlFor === undefined
+        ? onPress
+        : (e: GestureResponderEvent) => {
+            onPress?.(e);
+            if (!disabled) focusField(htmlFor);
+          };
     return (
       <Text
         ref={ref}
+        {...(htmlFor !== undefined && props.id === undefined
+          ? { nativeID: labelNativeId(htmlFor) }
+          : {})}
+        {...(handlePress ? pressProps(handlePress) : {})}
         className={cn(
           textVariants.label.default(),
           disabled && 'opacity-70',

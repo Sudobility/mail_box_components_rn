@@ -85,7 +85,11 @@ export interface ButtonProps
     ButtonBaseProps,
     Omit<
       PressableProps,
-      'children' | 'disabled' | 'onPointerDown' | 'onPointerUp'
+      | 'children'
+      | 'disabled'
+      | 'onPointerDown'
+      | 'onPointerUp'
+      | 'aria-expanded'
     >,
     Omit<VariantProps<typeof buttonVariants>, 'variant' | 'size'> {
   /** Called when the button is pressed, with a web-style event. */
@@ -112,7 +116,32 @@ export interface ButtonProps
   href?: string;
   /** Web only (`<a download>`); accepted for parity. */
   download?: boolean;
+  /**
+   * The web's form-button type. A no-op on React Native, which has no
+   * forms: a `'submit'` button does not submit anything, so do the work in
+   * `onClick` on both platforms.
+   */
+  type?: 'button' | 'submit' | 'reset';
+  /**
+   * Whether what this button controls is expanded (a disclosure or menu
+   * trigger). Reported as the expanded accessibility state.
+   */
+  'aria-expanded'?: boolean | 'true' | 'false';
+  /**
+   * The id of the element this button controls. Accepted for parity; React
+   * Native has no equivalent relation, so nothing reads it.
+   */
+  'aria-controls'?: string;
+  /**
+   * A toggle button's pressed state. Reported as a toggle button with the
+   * checked accessibility state (`'mixed'` stays mixed).
+   */
+  'aria-pressed'?: boolean | 'true' | 'false' | 'mixed';
 }
+
+/** The web's `boolean | 'true' | 'false'` as a boolean. */
+const booleanish = (value: boolean | 'true' | 'false' | undefined) =>
+  value === undefined ? undefined : value === true || value === 'true';
 
 /**
  * Button component for React Native
@@ -146,11 +175,18 @@ export const Button = React.forwardRef<
       children,
       href,
       download: _download,
+      type: _type,
+      'aria-expanded': ariaExpanded,
+      'aria-controls': _ariaControls,
+      'aria-pressed': ariaPressed,
       ...props
     },
     ref
   ) => {
     const { isDisabled, showSpinner } = useButtonState(loading, disabled);
+    const expanded = booleanish(ariaExpanded);
+    const pressed =
+      ariaPressed === 'mixed' ? ('mixed' as const) : booleanish(ariaPressed);
 
     const variantName = variant || 'default';
     const sizeName =
@@ -223,9 +259,19 @@ export const Button = React.forwardRef<
         style={({ pressed }) =>
           pressed && !isDisabled ? PRESSED_STYLE : undefined
         }
-        accessibilityRole={href === undefined ? 'button' : 'link'}
+        accessibilityRole={
+          href !== undefined
+            ? 'link'
+            : pressed !== undefined
+              ? 'togglebutton'
+              : 'button'
+        }
         accessibilityLabel={accessibilityLabel}
-        accessibilityState={{ disabled: isDisabled }}
+        accessibilityState={{
+          disabled: isDisabled,
+          ...(expanded !== undefined ? { expanded } : {}),
+          ...(pressed !== undefined ? { checked: pressed } : {}),
+        }}
         {...props}
       >
         {/*

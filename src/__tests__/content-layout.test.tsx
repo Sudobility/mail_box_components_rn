@@ -1,7 +1,7 @@
 import React from 'react';
 import { RefreshControl, ScrollView, Text } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
-import { ContentLayout } from '../ui/ContentLayout';
+import { ContentLayout, type ContentContainerStyle } from '../ui/ContentLayout';
 
 describe('ContentLayout', () => {
   it('renders the header, the content in a scroll view, and the footer', () => {
@@ -54,5 +54,17 @@ describe('ContentLayout', () => {
       </ContentLayout>
     );
     expect(screen.queryByText('Footer')).toBeNull();
+  });
+
+  it('takes a plain style object, the type the web takes too', () => {
+    const plain: ContentContainerStyle = { paddingBottom: 12, gap: 4 };
+    render(
+      <ContentLayout header={null} contentContainerStyle={plain}>
+        <Text>Body</Text>
+      </ContentLayout>
+    );
+    expect(
+      screen.UNSAFE_getByType(ScrollView).props.contentContainerStyle
+    ).toEqual({ paddingBottom: 12, gap: 4 });
   });
 });

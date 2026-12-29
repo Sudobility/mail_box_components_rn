@@ -33,9 +33,35 @@ export interface TextProps {
   transform?: 'none' | 'uppercase' | 'lowercase' | 'capitalize';
   /** Number of lines (for truncation) */
   numberOfLines?: number;
+  /** The web's name for `numberOfLines` (`numberOfLines` wins if both). */
+  lineClamp?: number;
+  /** The web's single-line truncation: `numberOfLines={1}`. */
+  truncate?: boolean;
+  /** Whether the reader can select (and copy) the text. */
+  selectable?: boolean;
+  /** The role announced, for text that is a live region or a heading. */
+  role?: TextRole;
+  /** Announces changes to the text to assistive technology. */
+  'aria-live'?: 'off' | 'polite' | 'assertive';
+  /**
+   * Web only (the HTML element rendered); accepted so shared code can pass
+   * it, and ignored: React Native has one text element.
+   */
+  as?: 'p' | 'span' | 'div' | 'label' | 'strong' | 'em' | 'small';
   /** Additional className */
   className?: string;
 }
+
+/** The roles a `Text` can take, on both platforms. */
+export type TextRole =
+  | 'alert'
+  | 'status'
+  | 'heading'
+  | 'log'
+  | 'note'
+  | 'timer'
+  | 'none'
+  | 'presentation';
 
 /**
  * Text Component
@@ -65,6 +91,11 @@ export const Text: React.FC<TextProps> = ({
   align,
   transform = 'none',
   numberOfLines,
+  lineClamp,
+  truncate,
+  selectable,
+  role,
+  'aria-live': ariaLive,
   className,
 }) => {
   return (
@@ -77,7 +108,10 @@ export const Text: React.FC<TextProps> = ({
         transform !== 'none' ? typography.transform[transform] : '',
         className
       )}
-      numberOfLines={numberOfLines}
+      numberOfLines={numberOfLines ?? lineClamp ?? (truncate ? 1 : undefined)}
+      selectable={selectable}
+      role={role}
+      aria-live={ariaLive}
     >
       {children}
     </RNText>

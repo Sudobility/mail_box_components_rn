@@ -41,12 +41,21 @@ export interface FormModalAction {
   onClick?: WebEventHandler<WebPointerEvent>;
   /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: () => void;
-  /** Defaults to `'primary'` for the last action and `'ghost'` for the others. */
-  variant?: ButtonProps['variant'];
+  /**
+   * Defaults to `'primary'` for the last action and `'ghost'` for the others.
+   * `null` (the web's CVA type allows it) is the default too.
+   */
+  variant?: ButtonProps['variant'] | null;
   disabled?: boolean;
-  /** Shows a spinner in place of the label and disables the button. */
+  /** Shows a spinner beside the label and disables the button. */
   loading?: boolean;
-  /** Overrides the accessible name when `label` is ambiguous elsewhere. */
+  /** Shown in place of `label` while `loading`, as on web. Defaults to `label`. */
+  loadingLabel?: string;
+  /** Web only (focus on open); accepted for parity. */
+  autoFocus?: boolean;
+  /** Overrides the accessible name when `label` is ambiguous elsewhere (the web name). */
+  ariaLabel?: string;
+  /** @deprecated Use `ariaLabel`. Removed in the next release. */
   accessibilityLabel?: string;
 }
 
@@ -77,6 +86,11 @@ export interface FormModalProps {
   canSave?: boolean;
   /** Label for the primary confirmation button (e.g. "Save", "OK"). */
   saveLabel?: string;
+  /**
+   * Label shown on the confirmation button while `saving`, beside the
+   * spinner. Defaults to `saveLabel`.
+   */
+  savingLabel?: string;
   /** Dialog width on tablet/desktop. */
   size?: 'small' | 'medium' | 'large';
   closeOnOverlayClick?: boolean;
@@ -89,6 +103,11 @@ export interface FormModalProps {
   closeAriaLabel?: string;
   /** Extra element rendered in the top bar, before the close button. */
   headerRight?: React.ReactNode;
+  /**
+   * Extra class names on the panel: the full-screen surface on a phone, the
+   * card or sheet on a tablet or desktop (the web's dialog container).
+   */
+  className?: string;
   children: React.ReactNode;
 }
 
@@ -175,10 +194,12 @@ function FormModalContent({
   actions,
   canSave = true,
   saveLabel = 'Save',
+  savingLabel,
   size = 'medium',
   closeOnOverlayClick = true,
   closeAriaLabel = 'Cancel',
   headerRight,
+  className,
   children,
   presentation,
 }: FormModalProps & { presentation: ModalPresentation }) {
@@ -338,11 +359,16 @@ function FormModalContent({
             onPress={action.onPress}
             disabled={action.disabled || action.loading}
             loading={action.loading ?? false}
-            {...(action.accessibilityLabel
-              ? { accessibilityLabel: action.accessibilityLabel }
+            {...((action.ariaLabel ?? action.accessibilityLabel)
+              ? {
+                  accessibilityLabel:
+                    action.ariaLabel ?? action.accessibilityLabel,
+                }
               : {})}
           >
-            {action.label}
+            {action.loading && action.loadingLabel
+              ? action.loadingLabel
+              : action.label}
           </Button>
         ))}
       </View>
@@ -356,7 +382,7 @@ function FormModalContent({
         loading={saving}
         className='w-full'
       >
-        {saveLabel}
+        {saving && savingLabel ? savingLabel : saveLabel}
       </Button>
     </View>
   ) : null;
@@ -370,7 +396,10 @@ function FormModalContent({
     return (
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className={fullScreen ? 'flex-1 bg-background' : 'flex-1 bg-card'}
+        className={cn(
+          fullScreen ? 'flex-1 bg-background' : 'flex-1 bg-card',
+          className
+        )}
         /*
           All four insets, not two. The horizontal pair used to be missing,
           which is invisible in portrait — every phone reports 0 there — and
@@ -416,7 +445,7 @@ function FormModalContent({
     return (
       <View
         style={{ width: cardWidth, flexShrink: 1 }}
-        className='overflow-hidden bg-card'
+        className={cn('overflow-hidden bg-card', className)}
       >
         {header}
         {body}
@@ -447,7 +476,10 @@ function FormModalContent({
           /* no-a11y-tap: swallows a press on the panel so it does not reach the scrim behind it. Not a control, and there is no gesture behind an assistive activation to stop. */
           onPress={e => e.stopPropagation()}
           style={{ width: cardWidth, maxHeight: height * 0.85 }}
-          className='overflow-hidden rounded-xl bg-card shadow-xl'
+          className={cn(
+            'overflow-hidden rounded-xl bg-card shadow-xl',
+            className
+          )}
         >
           {header}
           {body}

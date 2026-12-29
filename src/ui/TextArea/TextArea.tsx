@@ -2,8 +2,25 @@ import * as React from 'react';
 import { View, TextInput, Text, TextInputProps } from 'react-native';
 import { cn } from '../../lib/utils';
 import { textInputDefaults } from '../../lib/text-input';
+import {
+  labelNativeId,
+  mapAutoCapitalize,
+  mapAutoCorrect,
+  registerField,
+  type WebInputAttributes,
+} from '../../lib/web-input-attrs';
 
-export interface TextAreaProps extends Omit<TextInputProps, 'onChange'> {
+export interface TextAreaProps
+  extends
+    Omit<TextInputProps, 'onChange' | 'autoCapitalize' | 'autoCorrect'>,
+    Pick<WebInputAttributes, 'autoCapitalize' | 'autoCorrect'> {
+  /**
+   * The field's id (its `nativeID`). A `Label` with `htmlFor` set to it
+   * names the field and focuses it when pressed.
+   */
+  id?: string;
+  /** The field's accessible name. */
+  'aria-label'?: string;
   /** Current value */
   value: string;
   /** Called with the new text, as on web. */
@@ -69,8 +86,17 @@ export const TextArea: React.FC<TextAreaProps> = ({
   size = 'md',
   className,
   inputClassName,
+  id,
+  autoCapitalize,
+  autoCorrect,
   ...textInputProps
 }) => {
+  const inputRef = React.useRef<TextInput>(null);
+  React.useEffect(() => {
+    if (id === undefined) return undefined;
+    return registerField(id, { focus: () => inputRef.current?.focus() });
+  }, [id]);
+
   // Size configurations
   const sizeClasses = {
     sm: 'p-2 text-sm',
@@ -94,8 +120,19 @@ export const TextArea: React.FC<TextAreaProps> = ({
   return (
     <View className={cn('w-full', className)}>
       <TextInput
+        ref={inputRef}
         /* A default, so it sits before `{...textInputProps}` below. */
         {...textInputDefaults}
+        id={id}
+        {...(id !== undefined && textInputProps['aria-label'] === undefined
+          ? { 'aria-labelledby': labelNativeId(id) }
+          : {})}
+        {...(autoCapitalize !== undefined
+          ? { autoCapitalize: mapAutoCapitalize(autoCapitalize) }
+          : {})}
+        {...(autoCorrect !== undefined
+          ? { autoCorrect: mapAutoCorrect(autoCorrect) }
+          : {})}
         value={value}
         onChangeText={handleChangeText}
         placeholder={placeholder}

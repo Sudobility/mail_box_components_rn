@@ -46,6 +46,8 @@ export interface TableProps<T> {
   bordered?: boolean;
   /** Empty state message */
   emptyMessage?: string;
+  /** The table's accessible name, as the web `<table aria-label>`. */
+  'aria-label'?: string;
   /** Additional className */
   className?: string;
 }
@@ -84,6 +86,7 @@ export function Table<T extends Record<string, unknown>>({
   compact = false,
   bordered = false,
   emptyMessage = 'No data available',
+  'aria-label': ariaLabel,
   className,
 }: TableProps<T>) {
   const handleSort = (column: TableColumn<T>) => {
@@ -102,6 +105,7 @@ export function Table<T extends Record<string, unknown>>({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={true}
+      accessibilityLabel={ariaLabel}
       className={cn('w-full', className)}
     >
       <View className='flex-1'>

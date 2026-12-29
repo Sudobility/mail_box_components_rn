@@ -145,4 +145,36 @@ describe('InvitationList', () => {
       ).toBeNull();
     });
   });
+
+  it('disables every action when disabled', () => {
+    const onAccept = jest.fn();
+    const onDecline = jest.fn();
+    const onCancel = jest.fn();
+    const { rerender } = render(
+      <InvitationList
+        invitations={[invitation()]}
+        mode='user'
+        disabled
+        onAccept={onAccept}
+        onDecline={onDecline}
+      />
+    );
+    fireEvent.press(screen.getByLabelText('Accept invitation to Acme Corp'));
+    fireEvent.press(screen.getByLabelText('Decline invitation to Acme Corp'));
+    expect(onAccept).not.toHaveBeenCalled();
+    expect(onDecline).not.toHaveBeenCalled();
+
+    rerender(
+      <InvitationList
+        invitations={[invitation()]}
+        mode='admin'
+        disabled
+        onCancel={onCancel}
+      />
+    );
+    fireEvent.press(
+      screen.getByLabelText('Cancel invitation to new@example.com')
+    );
+    expect(onCancel).not.toHaveBeenCalled();
+  });
 });

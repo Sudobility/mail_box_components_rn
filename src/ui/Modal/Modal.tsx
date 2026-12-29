@@ -33,6 +33,13 @@ export interface ModalProps {
   children: React.ReactNode;
   /** Additional className for the content */
   className?: string;
+  /**
+   * The `nativeID` of the element that names the dialog, as on web. Without
+   * it the dialog is named by its `title`.
+   */
+  'aria-labelledby'?: string;
+  /** Accessible name of the close button. Defaults to `'Close modal'`. */
+  closeAriaLabel?: string;
 }
 
 /**
@@ -73,8 +80,11 @@ export const Modal: React.FC<ModalProps> = ({
   closeOnOverlayClick = true,
   children,
   className,
+  'aria-labelledby': ariaLabelledBy,
+  closeAriaLabel = 'Close modal',
 }) => {
   const insets = useSurfaceInsets();
+  const titleId = React.useId();
   // Size configurations
   const sizeClasses = {
     small: 'w-72',
@@ -108,6 +118,8 @@ export const Modal: React.FC<ModalProps> = ({
           <Pressable
             /* no-a11y-tap: swallows a press on the panel so it does not reach the scrim behind it. Not a control, and there is no gesture behind an assistive activation to stop. */
             onPress={e => e.stopPropagation()}
+            aria-modal
+            aria-labelledby={ariaLabelledBy ?? (title ? titleId : undefined)}
             className={cn(
               'bg-card rounded-xl shadow-xl max-h-[80%]',
               sizeClasses[size],
@@ -119,6 +131,8 @@ export const Modal: React.FC<ModalProps> = ({
               <View className='flex flex-row items-center justify-between px-4 py-3 border-b border-border'>
                 {title && (
                   <Text
+                    nativeID={titleId}
+                    accessibilityRole='header'
                     className={cn(
                       typography.size.lg,
                       typography.weight.semibold,
@@ -133,7 +147,7 @@ export const Modal: React.FC<ModalProps> = ({
                     {...pressProps(onClose)}
                     className='p-1 -mr-1 rounded-full'
                     accessibilityRole='button'
-                    accessibilityLabel='Close modal'
+                    accessibilityLabel={closeAriaLabel}
                   >
                     <Text
                       className={cn(

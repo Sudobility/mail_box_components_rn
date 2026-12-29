@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { cn } from '../../lib/utils';
 import { pressProps } from '../../lib/a11y';
+import { openUrl } from '../../lib/platform-services';
 import {
   pointerHandler,
   pressHandler,
@@ -21,7 +22,24 @@ import {
  * that responds to a press without looking like a button. It announces
  * itself as a button and is operable by assistive technology on every
  * platform (`pressProps`).
+ *
+ * With `href` it is a link, as the web's `<a href>`: it announces itself as
+ * a link, and a press opens the URL with the system (`openUrl`) after
+ * `onClick`, unless `onClick` called `e.preventDefault()`.
  */
+
+/** The roles a `Pressable` can announce, on both platforms. */
+export type PressableRole =
+  | 'button'
+  | 'link'
+  | 'checkbox'
+  | 'switch'
+  | 'tab'
+  | 'menuitem'
+  | 'option'
+  | 'radio'
+  | 'none';
+
 export interface PressableProps {
   children?: React.ReactNode;
   className?: string;
@@ -34,6 +52,16 @@ export interface PressableProps {
   disabled?: boolean;
   /** The accessible name, when the children do not say it. */
   label?: string;
+  /** The accessible name, under its ARIA name (`label` wins if both). */
+  'aria-label'?: string;
+  /**
+   * The role announced, when it is not `button` (or `link` with `href`).
+   */
+  role?: PressableRole;
+  /** Makes it a link: a press opens this URL after `onClick`. */
+  href?: string;
+  /** Web only (where the link opens); accepted for parity. */
+  target?: '_blank' | '_self' | '_parent' | '_top';
   /** Also the `nativeID`, reported as `e.target.id`. */
   id?: string;
   testID?: string;
@@ -53,19 +81,31 @@ export const Pressable = React.forwardRef<
       onPress,
       disabled,
       label,
+      'aria-label': ariaLabel,
+      role,
+      href,
       id,
       testID,
     },
     ref
   ) => {
     const target = { id };
+    const onPressed =
+      href === undefined
+        ? undefined
+        : () => {
+            openUrl(href).catch(() => undefined);
+          };
     return (
       <RNPressable
         ref={ref}
         nativeID={id}
         testID={testID}
         disabled={disabled}
-        {...pressProps(pressHandler(onClick, onPress, { target }), disabled)}
+        {...pressProps(
+          pressHandler(onClick, onPress, { target, onPressed }),
+          disabled
+        )}
         onPressIn={pointerHandler(
           'pointerdown',
           onPointerDown,
@@ -73,8 +113,9 @@ export const Pressable = React.forwardRef<
           target
         )}
         onPressOut={pointerHandler('pointerup', onPointerUp, undefined, target)}
-        accessibilityRole='button'
-        accessibilityLabel={label}
+        accessibilityRole={href === undefined ? 'button' : 'link'}
+        role={role}
+        accessibilityLabel={label ?? ariaLabel}
         accessibilityState={{ disabled: !!disabled }}
         className={cn('flex-col', disabled && 'opacity-50', className)}
       >

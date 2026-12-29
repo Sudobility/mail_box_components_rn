@@ -2,14 +2,18 @@ import * as React from 'react';
 import { useEffect, useRef } from 'react';
 import { View, Animated, ViewProps, DimensionValue } from 'react-native';
 import { cn } from '../../lib/utils';
+import { toDimension } from '../../lib/web-content';
 
 export interface SkeletonProps extends ViewProps {
   /** Shape/type of skeleton */
   variant?: 'text' | 'circle' | 'rectangle' | 'avatar' | 'button';
-  /** Width of the skeleton */
-  width?: DimensionValue;
-  /** Height of the skeleton */
-  height?: DimensionValue;
+  /**
+   * Width of the skeleton: points, or a web length (`'100%'`, `'120px'`,
+   * `'8rem'`), as on web.
+   */
+  width?: number | string;
+  /** Height of the skeleton: points, or a web length. */
+  height?: number | string;
   /** Number of skeleton elements to render */
   count?: number;
   /** Number of lines (for text variant) */
@@ -95,12 +99,14 @@ export const Skeleton: React.FC<SkeletonProps> = ({
   const renderSkeleton = (key?: number) => {
     const style: Record<string, DimensionValue | undefined> = {};
 
-    if (width !== undefined) {
-      style.width = width;
+    const w = toDimension(width);
+    if (w !== undefined) {
+      style.width = w;
     }
 
-    if (height !== undefined) {
-      style.height = height;
+    const h = toDimension(height);
+    if (h !== undefined) {
+      style.height = h;
     }
 
     return (

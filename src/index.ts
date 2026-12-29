@@ -71,6 +71,8 @@ export {
 } from './lib/theme-color';
 export { resolveIconColor, useIconColor } from './lib/icon-color';
 export { renderIcon, type IconLike } from './lib/web-content';
+// Heroicons, as the web exports them (src/core/icons there).
+export * from './icons';
 export {
   extractTextColorClasses,
   stripTextColorClasses,

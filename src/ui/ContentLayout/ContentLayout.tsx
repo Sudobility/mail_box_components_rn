@@ -8,6 +8,14 @@ import {
 } from 'react-native';
 import { cn } from '../../lib/utils';
 
+/**
+ * Style of the scroll content: a React Native style, or a plain style object
+ * (`{ paddingBottom: 24 }`), the type web's `ContentLayout` takes too, so
+ * shared code can pass one to either platform.
+ */
+export type ContentContainerStyle =
+  StyleProp<ViewStyle> | { [key: string]: string | number | undefined };
+
 export interface ContentLayoutProps {
   /**
    * Fixed header region, pinned above the scrolling content. The consumer
@@ -29,13 +37,13 @@ export interface ContentLayoutProps {
   /** Optional class for the content region (the scroll content). */
   contentClassName?: string;
   /**
-   * React Native only: style of the scroll content, e.g. the host's
-   * safe-area scroll insets.
+   * Style of the scroll content, e.g. the host's safe-area scroll insets.
+   * On the web it is the content region's inline style.
    */
-  contentContainerStyle?: StyleProp<ViewStyle>;
+  contentContainerStyle?: ContentContainerStyle;
   /**
-   * React Native only: pull to refresh. Shown when `onRefresh` is given;
-   * `refreshing` drives the indicator.
+   * Pull to refresh. Shown when `onRefresh` is given; `refreshing` drives
+   * the indicator. The web accepts both and ignores them.
    */
   onRefresh?: () => void;
   refreshing?: boolean;
@@ -80,7 +88,9 @@ export const ContentLayout: React.FC<ContentLayoutProps> = ({
       <ScrollView
         className='flex-1'
         contentContainerClassName={contentClassName}
-        contentContainerStyle={contentContainerStyle}
+        contentContainerStyle={
+          contentContainerStyle as StyleProp<ViewStyle> | undefined
+        }
         keyboardShouldPersistTaps='handled'
         refreshControl={
           onRefresh ? (

@@ -30,6 +30,8 @@ export interface InvitationListProps {
   onAccept?: (token: string) => void;
   /** Decline invitation handler (user mode); receives the token */
   onDecline?: (token: string) => void;
+  /** Disables the row actions, e.g. while one is in flight */
+  disabled?: boolean;
   /** Whether data is loading */
   isLoading?: boolean;
   /** Empty state message */
@@ -60,6 +62,7 @@ export const InvitationList: React.FC<InvitationListProps> = ({
   onCancel,
   onAccept,
   onDecline,
+  disabled = false,
   isLoading = false,
   emptyMessage = 'No pending invitations',
   className,
@@ -134,6 +137,7 @@ export const InvitationList: React.FC<InvitationListProps> = ({
           invitation={invitation}
           first={index === 0}
           mode={mode}
+          disabled={disabled}
           onCancel={onCancel ? handleCancel : undefined}
           onAccept={onAccept ? handleAccept : undefined}
           onDecline={onDecline ? handleDecline : undefined}
@@ -147,6 +151,7 @@ interface InvitationRowProps {
   invitation: EntityInvitation;
   first: boolean;
   mode: 'admin' | 'user';
+  disabled: boolean;
   onCancel?: (invitationId: string) => void;
   onAccept?: (token: string) => void;
   onDecline?: (token: string) => void;
@@ -156,12 +161,14 @@ const InvitationRow: React.FC<InvitationRowProps> = ({
   invitation,
   first,
   mode,
+  disabled,
   onCancel,
   onAccept,
   onDecline,
 }) => {
   const expiresAt = new Date(invitation.expiresAt);
   const isExpired = expiresAt.getTime() < Date.now();
+  const acceptDisabled = disabled || isExpired;
   const daysUntilExpiry = Math.ceil(
     (expiresAt.getTime() - Date.now()) / (1000 * 60 * 60 * 24)
   );
@@ -204,11 +211,16 @@ const InvitationRow: React.FC<InvitationRowProps> = ({
         {/* Admin action */}
         {mode === 'admin' && onCancel ? (
           <Pressable
-            {...pressProps(() => onCancel(invitation.id))}
+            {...pressProps(() => onCancel(invitation.id), disabled)}
+            disabled={disabled}
             accessibilityRole='button'
             accessibilityLabel={`Cancel invitation to ${invitation.email}`}
+            accessibilityState={{ disabled }}
             hitSlop={8}
-            className='rounded p-1.5 active:bg-destructive/10'
+            className={cn(
+              'rounded p-1.5 active:bg-destructive/10',
+              disabled && 'opacity-50'
+            )}
           >
             <XCircleIcon size={18} className='text-muted-foreground' />
           </Pressable>
@@ -220,10 +232,15 @@ const InvitationRow: React.FC<InvitationRowProps> = ({
         <View className='flex-row items-center justify-end gap-2'>
           {onDecline ? (
             <Pressable
-              {...pressProps(() => onDecline(invitation.token))}
+              {...pressProps(() => onDecline(invitation.token), disabled)}
+              disabled={disabled}
               accessibilityRole='button'
               accessibilityLabel={`Decline invitation to ${name}`}
-              className='flex-row items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 active:bg-muted'
+              accessibilityState={{ disabled }}
+              className={cn(
+                'flex-row items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 active:bg-muted',
+                disabled && 'opacity-50'
+              )}
             >
               <XMarkIcon size={16} className='text-foreground' />
               <Text className='text-sm text-foreground'>Decline</Text>
@@ -231,14 +248,14 @@ const InvitationRow: React.FC<InvitationRowProps> = ({
           ) : null}
           {onAccept ? (
             <Pressable
-              {...pressProps(() => onAccept(invitation.token), isExpired)}
-              disabled={isExpired}
+              {...pressProps(() => onAccept(invitation.token), acceptDisabled)}
+              disabled={acceptDisabled}
               accessibilityRole='button'
               accessibilityLabel={`Accept invitation to ${name}`}
-              accessibilityState={{ disabled: isExpired }}
+              accessibilityState={{ disabled: acceptDisabled }}
               className={cn(
                 'flex-row items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 active:opacity-80',
-                isExpired && 'opacity-50'
+                acceptDisabled && 'opacity-50'
               )}
             >
               <CheckIcon size={16} className='text-primary-foreground' />

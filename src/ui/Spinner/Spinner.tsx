@@ -11,7 +11,9 @@ export interface SpinnerProps extends ViewProps {
   size?: 'small' | 'default' | 'large' | 'extraLarge';
   /** Color variant for the spinner. */
   variant?: 'default' | 'white' | 'success' | 'warning' | 'error';
-  /** Accessibility label for screen readers. */
+  /** The accessible name announced for the spinner. Default `'Loading'`. */
+  ariaLabel?: string;
+  /** @deprecated Use `ariaLabel`. Removed in the next release. */
   accessibilityLabel?: string;
   /** Text shown below the spinner when showText is true. */
   loadingText?: string;
@@ -53,7 +55,8 @@ export const Spinner: React.FC<SpinnerProps> = ({
   size = 'default',
   variant = 'default',
   className,
-  accessibilityLabel = 'Loading',
+  ariaLabel,
+  accessibilityLabel,
   loadingText = 'Loading...',
   showText = false,
   ...props
@@ -64,7 +67,7 @@ export const Spinner: React.FC<SpinnerProps> = ({
     <View
       className={cn('items-center justify-center', className)}
       accessibilityRole='progressbar'
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={ariaLabel ?? accessibilityLabel ?? 'Loading'}
       {...props}
     >
       <ActivityIndicator
