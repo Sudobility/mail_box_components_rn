@@ -106,5 +106,19 @@ jest.mock('nativewind', () => ({
 // environment does not provide. The tests exercise our components' behavior.
 jest.mock('react-native-svg', () => {
   const { View } = require('react-native');
-  return { __esModule: true, default: View, Svg: View, Path: View };
+  return {
+    __esModule: true,
+    default: View,
+    Svg: View,
+    Path: View,
+    Line: View,
+    Circle: View,
+    Rect: View,
+    G: View,
+    Text: View,
+    Defs: View,
+    Marker: View,
+    Polyline: View,
+    Ellipse: View,
+  };
 });

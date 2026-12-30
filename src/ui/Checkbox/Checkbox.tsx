@@ -5,6 +5,7 @@ import { cn } from '../../lib/utils';
 import { themeCached } from '../../lib/theme-cache';
 import { colors, designTokens } from '@sudobility/design';
 import { pressProps } from '../../lib/a11y';
+import type { DataAttributes } from '../../lib/element-props';
 
 export interface CheckboxProps extends Omit<PressableProps, 'onPress'> {
   /** Whether the checkbox is checked (controlled mode) */
@@ -33,6 +34,20 @@ export interface CheckboxProps extends Omit<PressableProps, 'onPress'> {
   error?: boolean;
   /** Error message to display */
   errorMessage?: string;
+  /** The control's id (its `nativeID`). */
+  id?: string;
+  /** The web's form field name and value; accepted and ignored. */
+  name?: string;
+  value?: string;
+  /** The web's tooltip; accepted and ignored. */
+  title?: string;
+  /** The web's `data-*` attributes; ignored. */
+  data?: DataAttributes;
+  /**
+   * The web: renders the browser's own `<input type="checkbox">`. React
+   * Native has one check box: accepted and ignored.
+   */
+  native?: boolean;
 }
 
 /**
@@ -109,6 +124,12 @@ export const Checkbox: React.FC<CheckboxProps> = ({
   indeterminate = false,
   error = false,
   errorMessage,
+  id,
+  name: _name,
+  value: _value,
+  title: _title,
+  data: _data,
+  native: _native,
   ...pressableProps
 }) => {
   // Support both controlled and uncontrolled modes
@@ -195,6 +216,7 @@ export const Checkbox: React.FC<CheckboxProps> = ({
           disabled,
         }}
         accessibilityLabel={label}
+        nativeID={id}
         {...pressableProps}
       >
         <View className='relative flex items-center justify-center'>

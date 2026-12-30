@@ -54,6 +54,13 @@ export interface SheetSelectorProps {
   cancelLabel?: string;
   className?: string;
   accessibilityLabel?: string;
+  /** The trigger's accessible name under its web name (`accessibilityLabel` wins). */
+  'aria-label'?: string;
+  /**
+   * The web trigger's size. The trigger here has one height (the touch
+   * target): accepted and ignored.
+   */
+  size?: 'small' | 'medium' | 'large';
 }
 
 type Row =
@@ -118,8 +125,10 @@ export const SheetSelector: React.FC<SheetSelectorProps> = ({
   emptyMessage,
   cancelLabel,
   className,
-  accessibilityLabel,
+  accessibilityLabel: accessibilityLabelProp,
+  'aria-label': ariaLabel,
 }) => {
+  const accessibilityLabel = accessibilityLabelProp ?? ariaLabel;
   const safeEdges = useSafeAreaEdges();
   /*
     A phone fills the screen; anything larger gets a centred panel. The

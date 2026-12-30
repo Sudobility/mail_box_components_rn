@@ -151,7 +151,7 @@ describe('WalletSelectionButton', () => {
     name: 'MetaMask',
     available,
     chainType: 'evm' as const,
-    onPress,
+    onClick: onPress,
   });
   const label = 'Connect MetaMask wallet for Ethereum network';
 

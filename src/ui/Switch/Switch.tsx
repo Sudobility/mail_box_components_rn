@@ -42,6 +42,12 @@ export interface SwitchProps extends Omit<
   size?: 'sm' | 'md' | 'lg';
   /** Additional className. Applied to the native control. */
   className?: string;
+  /**
+   * The accessible name, under the web's name. React Native's switch is
+   * named by `accessibilityLabel`: this is passed on as it (an explicit
+   * `accessibilityLabel` wins).
+   */
+  'aria-label'?: string;
 }
 
 export const Switch = React.forwardRef<
@@ -57,6 +63,7 @@ export const Switch = React.forwardRef<
       // Destructured only so it is not forwarded to the native control, which
       // would warn about an unknown prop.
       size: _size,
+      'aria-label': ariaLabel,
       ...props
     },
     ref
@@ -102,6 +109,9 @@ export const Switch = React.forwardRef<
         // iOS draws the off state's fill from this, not from `trackColor`.
         ios_backgroundColor={off}
         {...(Platform.OS === 'ios' ? {} : { thumbColor: undefined })}
+        {...(ariaLabel !== undefined
+          ? { 'aria-label': ariaLabel, accessibilityLabel: ariaLabel }
+          : {})}
         {...props}
       />
     );

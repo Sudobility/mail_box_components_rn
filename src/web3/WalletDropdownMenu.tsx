@@ -10,7 +10,10 @@ import {
   type ChainType,
 } from '../index';
 import { textVariants } from '@sudobility/design';
-import { type WebEventHandler, type WebPointerEvent } from '../index';
+import type {
+  AuthStatus,
+  ChainType as WalletChainType,
+} from '@sudobility/types';
 
 /** Authentication status used to drive the status badge. */
 export type WalletAuthStatus = 'verified' | 'connected' | 'disconnected';
@@ -18,10 +21,10 @@ export type WalletAuthStatus = 'verified' | 'connected' | 'disconnected';
 export interface WalletMenuItem {
   id: string;
   label: string;
-  /** Optional leading icon element */
-  icon?: React.ReactNode;
-  /** Called when pressed, with a web-style event. */
-  onClick?: WebEventHandler<WebPointerEvent>;
+  /** Optional leading icon: a component, as on web. */
+  icon?: React.ComponentType<{ className?: string }>;
+  /** Called when pressed (the web's signature: no event); the menu closes. */
+  onClick: () => void;
   /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: () => void;
   disabled?: boolean;
@@ -31,10 +34,16 @@ export interface WalletMenuItem {
 export interface WalletDropdownMenuProps extends Omit<ViewProps, 'children'> {
   /** Wallet address to display */
   walletAddress: string;
-  /** Authentication status for status badge */
-  authStatus: WalletAuthStatus;
-  /** Chain type for chain badge */
-  chainType: ChainType | 'unknown';
+  /**
+   * Authentication status for status badge: the `AuthStatus` of
+   * `@sudobility/types`, or its value.
+   */
+  authStatus: AuthStatus | WalletAuthStatus;
+  /**
+   * Chain type for chain badge: the `ChainType` of `@sudobility/types`, or
+   * one of the chain badge's names.
+   */
+  chainType: WalletChainType | ChainType | 'unknown';
   /** Menu items provided by consumer */
   menuItems: WalletMenuItem[];
   /** Optional user avatar URL */
@@ -95,8 +104,9 @@ export const WalletDropdownMenu: React.FC<WalletDropdownMenuProps> = ({
   align = 'right',
   ...props
 }) => {
-  const getStatusLabel = (status: WalletAuthStatus): string =>
-    statusLabels?.[status] ?? defaultStatusLabel[status];
+  // The enum's values are these strings.
+  const status = authStatus as WalletAuthStatus;
+  const statusLabel = statusLabels?.[status] ?? defaultStatusLabel[status];
 
   const formattedAddress = formatAddress(walletAddress);
   const display = displayName || formattedAddress;
@@ -130,11 +140,11 @@ export const WalletDropdownMenu: React.FC<WalletDropdownMenuProps> = ({
           <View className='items-start'>
             <Text className={textVariants.label.default()}>{display}</Text>
             <View className='flex-row items-center gap-1'>
-              <Badge variant={statusVariant[authStatus]} size='sm'>
-                {getStatusLabel(authStatus)}
+              <Badge variant={statusVariant[status]} size='sm'>
+                {statusLabel}
               </Badge>
               {chainType !== 'unknown' ? (
-                <ChainBadge chainType={chainType} size='sm' />
+                <ChainBadge chainType={chainType as ChainType} size='sm' />
               ) : null}
             </View>
           </View>

@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { cn } from '../index';
 import { colors } from '@sudobility/design';
-import { WalletIcon, type WalletProvider } from './WalletIcon';
+import { WalletIcon } from './WalletIcon';
 import { pressProps } from '../index';
 import {
   pressHandler,
@@ -24,9 +24,10 @@ export interface WalletOption {
   available: boolean;
   connecting?: boolean;
   chainType: 'evm' | 'solana';
+  /** The wagmi connector, for its icon. */
   connector?: unknown;
-  /** Called when pressed, with a web-style event. */
-  onClick?: WebEventHandler<WebPointerEvent>;
+  /** Called when pressed (the web's signature: no event). */
+  onClick: () => void;
   /** @deprecated Use `onClick`. Removed in the next release. */
   onPress?: () => void;
 }
@@ -39,17 +40,6 @@ export interface WalletSelectionButtonProps extends ViewProps {
     notAvailable: string;
   };
 }
-
-const getProviderFromName = (name: string): WalletProvider => {
-  const lower = name.toLowerCase();
-  if (lower.includes('metamask')) return 'metamask';
-  if (lower.includes('walletconnect')) return 'walletconnect';
-  if (lower.includes('coinbase')) return 'coinbase';
-  if (lower.includes('rainbow')) return 'rainbow';
-  if (lower.includes('phantom')) return 'phantom';
-  if (lower.includes('trust')) return 'trust';
-  return 'generic';
-};
 
 export const WalletSelectionButton: React.FC<WalletSelectionButtonProps> = ({
   wallet,
@@ -78,7 +68,11 @@ export const WalletSelectionButton: React.FC<WalletSelectionButtonProps> = ({
       {...props}
     >
       <View className='flex-row items-center gap-3'>
-        <WalletIcon provider={getProviderFromName(wallet.name)} size='md' />
+        <WalletIcon
+          wallet={wallet.name.toLowerCase()}
+          connector={wallet.connector as { icon?: string } | undefined}
+          size='md'
+        />
         <View>
           <Text className='font-medium text-foreground'>{wallet.name}</Text>
           <Text

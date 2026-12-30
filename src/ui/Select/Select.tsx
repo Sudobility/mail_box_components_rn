@@ -1,4 +1,5 @@
 import * as React from 'react';
+import type { WebEventHandler, WebKeyboardEvent } from '../../lib/web-events';
 import { useState, useCallback, useRef } from 'react';
 import {
   View,
@@ -20,7 +21,8 @@ import { cn } from '../../lib/utils';
 import '../../lib/svg-interop';
 import { selectTriggerLabelStyle } from '../../lib/select-trigger';
 import { designTokens } from '@sudobility/design';
-import { optionsFromChildren } from './SelectComposition';
+import { optionsFromChildren, triggerFromChildren } from './SelectComposition';
+import type { DataAttributes } from '../../lib/element-props';
 import { pressProps } from '../../lib/a11y';
 import { useFormFactor } from '../../lib/form-factor';
 import { measureAnchor, popoverPlacement } from '../../lib/select-popover';
@@ -66,6 +68,8 @@ export interface SelectOption {
   label: string;
   value: string;
   disabled?: boolean;
+  /** The option's test id in the opened list. */
+  testID?: string;
 }
 
 export interface SelectProps {
@@ -100,6 +104,25 @@ export interface SelectProps {
    * is treble. The web package takes an `ariaLabel` for the same reason.
    */
   accessibilityLabel?: string;
+  /**
+   * The control's accessible name under its web name (`accessibilityLabel`
+   * wins when both are given). Also the title of the option sheet. Read off
+   * a `SelectTrigger` child too, where the web puts it.
+   */
+  'aria-label'?: string;
+  /** The trigger's id (its `nativeID`). */
+  id?: string;
+  /** The trigger's test id. */
+  testID?: string;
+  /** The web's `data-*` attributes; ignored. */
+  data?: DataAttributes;
+  /** Marks the choice as invalid for assistive technology. */
+  'aria-invalid'?: boolean;
+  /**
+   * The web trigger's key presses. The trigger here takes no keys: accepted
+   * for parity and never called.
+   */
+  onKeyDown?: WebEventHandler<WebKeyboardEvent>;
 }
 
 /**
@@ -128,13 +151,38 @@ export const Select: React.FC<SelectProps> = ({
   options: optionsProp,
   value,
   onValueChange,
-  placeholder = 'Select...',
-  disabled = false,
-  className,
-  title = 'Select Option',
-  accessibilityLabel,
+  placeholder: placeholderProp,
+  disabled: disabledProp = false,
+  className: classNameProp,
+  title: titleProp,
+  accessibilityLabel: accessibilityLabelProp,
+  'aria-label': ariaLabel,
+  id: idProp,
+  testID: testIDProp,
 }) => {
   const safeEdges = useSafeAreaEdges();
+  /*
+    The web names the control on its trigger; the trigger marker renders
+    nothing here, so its name, id, test id and the value's placeholder are
+    read off it. This component's own props win.
+  */
+  const trigger = React.useMemo(
+    () => (children ? triggerFromChildren(children) : {}),
+    [children]
+  );
+  const accessibilityLabel =
+    accessibilityLabelProp ?? ariaLabel ?? trigger.label;
+  const title = titleProp ?? 'Select Option';
+  const placeholder = placeholderProp ?? trigger.placeholder ?? 'Select...';
+  const disabled = disabledProp || trigger.disabled === true;
+  const id = idProp ?? trigger.id;
+  const testID = testIDProp ?? trigger.testID;
+  // The web styles the control on its trigger: those classes come first,
+  // this component's own `className` over them.
+  const className =
+    trigger.className !== undefined
+      ? cn(trigger.className, classNameProp)
+      : classNameProp;
   /*
     Either shape is accepted: an `options` array, or the web library's
     compositional children. Children win when both are given, because a caller
@@ -209,6 +257,7 @@ export const Select: React.FC<SelectProps> = ({
         item.disabled
       )}
       disabled={item.disabled}
+      testID={item.testID}
       className={cn(
         'px-4 py-3 border-b border-border',
         item.value === value && 'bg-primary/10',
@@ -246,6 +295,8 @@ export const Select: React.FC<SelectProps> = ({
             disabled
           )}
           disabled={disabled}
+          nativeID={id}
+          testID={testID}
           /*
             The border and the height are classes, not `style`. As style they
             beat any class a caller passed: the border was a palette grey that
@@ -429,11 +480,18 @@ const styles = StyleSheet.create({
 /**
  * SelectTrigger - For compound component pattern
  */
-export const SelectTrigger = Select;
+export const SelectTrigger: React.FC<SelectProps> = props => (
+  <Select {...props} />
+);
+// The name a parent `Select` finds it by (`triggerFromChildren`).
+SelectTrigger.displayName = 'SelectTrigger';
 
 /**
- * SelectValue - Display component for the selected value
+ * SelectValue - Display component for the selected value. Inside a
+ * compositional `Select` it is a marker: the parent shows the chosen option,
+ * or this `placeholder` while there is none.
  */
-export const SelectValue: React.FC<{ placeholder?: string }> = ({
+export const SelectValue: React.FC<{ placeholder?: React.ReactNode }> = ({
   placeholder = 'Select...',
 }) => <Text className='text-muted-foreground'>{placeholder}</Text>;
+SelectValue.displayName = 'SelectValue';

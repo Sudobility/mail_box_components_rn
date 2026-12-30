@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, Linking, type ViewProps } from 'react-native';
 import { cn } from '../index';
 import { pressProps } from '../index';
+import { Spinner } from '../ui/Spinner';
 import { colors, textVariants } from '@sudobility/design';
 import {
   WalletSelectionGrid,
@@ -75,9 +76,7 @@ export const WalletConnectScreen: React.FC<WalletConnectScreenProps> = ({
   if (isAutoConnecting) {
     return (
       <View className={cn('items-center py-8', className)} {...props}>
-        {/* TODO: web rendered an animated spinner ring; RN uses the kit's
-            text status until a shared Spinner primitive is wired in. */}
-        <Text className='text-4xl mb-4'>⏳</Text>
+        <Spinner size='large' aria-hidden className='mb-4' />
         <Text className={cn(textVariants.heading.h5(), 'mb-2')}>
           {labels.autoConnectTitle || 'Connecting to Wallet'}
         </Text>
@@ -109,6 +108,7 @@ export const WalletConnectScreen: React.FC<WalletConnectScreenProps> = ({
           )}
         >
           <Text
+            accessibilityRole='alert'
             className={cn(
               'text-sm',
               colors.component.badge.error.base,

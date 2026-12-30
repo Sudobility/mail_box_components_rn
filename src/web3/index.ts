@@ -39,3 +39,9 @@ export {
   type WalletMenuItem,
   type WalletAuthStatus,
 } from './WalletDropdownMenu';
+export {
+  detectWalletEnvironment,
+  setWalletEnvironmentDetector,
+  type WalletEnvironment,
+  type WalletEnvironmentDetector,
+} from './WalletEnvironment';

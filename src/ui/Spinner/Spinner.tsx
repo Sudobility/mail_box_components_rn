@@ -19,6 +19,18 @@ export interface SpinnerProps extends ViewProps {
   loadingText?: string;
   /** Whether to display loading text below the spinner. */
   showText?: boolean;
+  /**
+   * `'ink'`: drawn in the given `color` (a text colour around it does not
+   * reach an activity indicator), not in a variant's. For a spinner that
+   * takes a glyph's place in a button.
+   */
+  tone?: 'variant' | 'ink';
+  /** With `tone='ink'`: the ink, as a colour value. */
+  color?: string;
+  /** The indicator's box in points, instead of `size`'s. */
+  pixelSize?: number;
+  /** Not announced (the control around it says it is busy). */
+  'aria-hidden'?: boolean;
 }
 
 const sizeMap = {
@@ -59,6 +71,10 @@ export const Spinner: React.FC<SpinnerProps> = ({
   accessibilityLabel,
   loadingText = 'Loading...',
   showText = false,
+  tone = 'variant',
+  color,
+  pixelSize,
+  'aria-hidden': ariaHidden,
   ...props
 }) => {
   const activitySize = sizeMap[size];
@@ -66,13 +82,28 @@ export const Spinner: React.FC<SpinnerProps> = ({
   return (
     <View
       className={cn('items-center justify-center', className)}
-      accessibilityRole='progressbar'
-      accessibilityLabel={ariaLabel ?? accessibilityLabel ?? 'Loading'}
+      {...(ariaHidden
+        ? {
+            accessible: false,
+            accessibilityElementsHidden: true,
+            importantForAccessibility: 'no-hide-descendants' as const,
+          }
+        : {
+            accessibilityRole: 'progressbar' as const,
+            accessibilityLabel: ariaLabel ?? accessibilityLabel ?? 'Loading',
+          })}
       {...props}
     >
       <ActivityIndicator
         size={activitySize}
-        className={colorClassMap[variant]}
+        {...(tone === 'ink'
+          ? { color }
+          : { className: colorClassMap[variant] })}
+        style={
+          pixelSize !== undefined
+            ? { width: pixelSize, height: pixelSize }
+            : undefined
+        }
       />
       {showText && (
         <Text className={cn(textVariants.body.sm(), 'mt-2')}>

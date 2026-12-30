@@ -1,5 +1,14 @@
 import * as React from 'react';
-import { TextInput, type TextInputProps } from 'react-native';
+import {
+  TextInput,
+  type GestureResponderEvent,
+  type TextInputProps,
+} from 'react-native';
+import {
+  toPointerEvent,
+  type WebEventHandler,
+  type WebPointerEvent,
+} from '../../lib/web-events';
 import { cn } from '../../lib/utils';
 import { variants as v } from '@sudobility/design';
 import { textInputDefaults } from '../../lib/text-input';
@@ -16,6 +25,7 @@ import {
   webInputProps,
   type WebInputAttributes,
 } from '../../lib/web-input-attrs';
+import type { DataAttributes, InputHandle } from '../../lib/element-props';
 
 // CSS pseudo-class selectors (focus:, disabled:) and focus rings don't work in
 // RN, so we apply state classes via component state. The shared variant now
@@ -63,6 +73,45 @@ export interface InputProps
   error?: boolean;
   /** Disabled state */
   disabled?: boolean;
+  /**
+   * The web's bounds of a number or date input. A React Native field has
+   * no such validation: accepted and ignored.
+   */
+  min?: number | string;
+  max?: number | string;
+  /** Shows the value without letting it be edited (not dimmed). */
+  readOnly?: boolean;
+  /** Reported to assistive technology; nothing is validated. */
+  required?: boolean;
+  /** The web's `data-*` attributes; ignored. */
+  data?: DataAttributes;
+  /** The web's step of a number input; accepted and ignored. */
+  step?: number | string;
+  /** Marks the value as invalid for assistive technology (and as `error`). */
+  'aria-invalid'?: boolean;
+  /** The web's tooltip; accepted and ignored. */
+  title?: string;
+  /**
+   * A handle on the field: `focus()`, `blur()`, `select()` (all its text).
+   * Any React ref. (`ref` stays the `TextInput`.)
+   */
+  handle?: React.Ref<InputHandle>;
+  /** Selects the text whenever the field takes focus (`selectTextOnFocus`). */
+  selectOnFocus?: boolean;
+  /**
+   * No look of its own (no surface, padding or state colours): `className`
+   * is the whole look, for a field drawn inline in a row.
+   */
+  unstyled?: boolean;
+  /**
+   * The web: a click in the field does not reach a pressable around it. A
+   * touch in a React Native field never does: accepted for parity.
+   */
+  stopPressPropagation?: boolean;
+  /** The web's double click in the field; never called here. */
+  onDoubleClick?: () => void;
+  /** A press in the field, with a web-style event. */
+  onClick?: WebEventHandler<WebPointerEvent>;
 }
 
 /**
@@ -91,6 +140,20 @@ export const Input = React.forwardRef<TextInput, InputProps>(
       error,
       disabled,
       editable,
+      min: _min,
+      max: _max,
+      readOnly,
+      required,
+      data: _data,
+      step: _step,
+      'aria-invalid': ariaInvalid,
+      title: _title,
+      handle,
+      selectOnFocus,
+      unstyled,
+      stopPressPropagation: _stopPressPropagation,
+      onDoubleClick: _onDoubleClick,
+      onClick,
       onChange,
       onKeyDown,
       onSelect,
@@ -116,6 +179,28 @@ export const Input = React.forwardRef<TextInput, InputProps>(
     const [isFocused, setIsFocused] = React.useState(false);
     const inputRef = React.useRef<TextInput>(null);
     React.useImperativeHandle(ref, () => inputRef.current as TextInput);
+    const currentText = React.useRef<string>('');
+    currentText.current =
+      typeof props.value === 'string' ? props.value : currentText.current;
+    React.useImperativeHandle(
+      handle,
+      () => ({
+        focus: () => inputRef.current?.focus(),
+        blur: () => inputRef.current?.blur(),
+        select: () => {
+          const field = inputRef.current;
+          if (!field) return;
+          field.focus();
+          const end = currentText.current.length;
+          const selectable = field as unknown as {
+            setSelection?: (start: number, end: number) => void;
+          };
+          if (selectable.setSelection) selectable.setSelection(0, end);
+          else field.setNativeProps?.({ selection: { start: 0, end } });
+        },
+      }),
+      []
+    );
 
     // A `Label` with `htmlFor={id}` focuses this field when pressed.
     React.useEffect(() => {
@@ -148,7 +233,7 @@ export const Input = React.forwardRef<TextInput, InputProps>(
       events.onBlur?.(e);
     };
 
-    const isEditable = editable !== false && !disabled;
+    const isEditable = editable !== false && !disabled && !readOnly;
 
     return (
       <TextInput
@@ -159,13 +244,26 @@ export const Input = React.forwardRef<TextInput, InputProps>(
           fullscreen extract mode off.
         */
         {...textInputDefaults}
-        className={cn(
-          stripWebOnlyClasses(v.input.default()),
-          isFocused && inputFocusClass,
-          error && inputErrorClass,
-          disabled && inputDisabledClass,
-          className
-        )}
+        className={
+          unstyled
+            ? className
+            : cn(
+                stripWebOnlyClasses(v.input.default()),
+                isFocused && inputFocusClass,
+                (error || ariaInvalid) && inputErrorClass,
+                disabled && inputDisabledClass,
+                className
+              )
+        }
+        {...(selectOnFocus ? { selectTextOnFocus: true } : {})}
+        {...(onClick
+          ? {
+              onPress: (event: GestureResponderEvent) => {
+                onClick(toPointerEvent('click', event, { id, name }));
+              },
+            }
+          : {})}
+        {...(ariaInvalid !== undefined ? { 'aria-invalid': ariaInvalid } : {})}
         editable={isEditable}
         {...attributes}
         /*
@@ -180,8 +278,10 @@ export const Input = React.forwardRef<TextInput, InputProps>(
         onFocus={handleFocus}
         onBlur={handleBlur}
         accessibilityState={{
-          disabled: !isEditable,
+          // A read-only field is not a disabled one: it still reads out.
+          disabled: editable === false || !!disabled,
         }}
+        {...(required ? { 'aria-required': true } : {})}
         {...props}
       />
     );

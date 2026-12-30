@@ -1,5 +1,6 @@
 import * as React from 'react';
 import type { SelectOption } from './Select';
+import type { DataAttributes } from '../../lib/element-props';
 
 /**
  * The compositional half of `Select`.
@@ -35,6 +36,12 @@ export interface SelectItemProps {
   value: string;
   disabled?: boolean;
   children?: React.ReactNode;
+  /** The option's test id in the opened list. */
+  testID?: string;
+  /** The web's tooltip; accepted and ignored. */
+  title?: string;
+  /** The web's `data-*` attributes; ignored. */
+  data?: DataAttributes;
 }
 
 /** A single option. Rendered by the parent `Select`, never by itself. */
@@ -59,6 +66,11 @@ SelectGroup.displayName = 'SelectGroup';
 
 export interface SelectContentProps {
   children?: React.ReactNode;
+  /**
+   * The web: called when the menu closes, before keyboard focus goes back
+   * to the trigger. React Native moves no focus: never called.
+   */
+  onCloseAutoFocus?: (event: { preventDefault(): void }) => void;
 }
 
 /** Holds the options. On the web this is the portalled popover. */
@@ -103,6 +115,7 @@ export function optionsFromChildren(children: React.ReactNode): SelectOption[] {
           value: props.value,
           label: textOf(props.children) || props.value,
           ...(props.disabled ? { disabled: true } : {}),
+          ...(props.testID ? { testID: props.testID } : {}),
         });
         return;
       }
@@ -114,6 +127,77 @@ export function optionsFromChildren(children: React.ReactNode): SelectOption[] {
   };
   walk(children);
   return options;
+}
+
+/** What a compositional `Select` reads off its `SelectTrigger` child. */
+export interface TriggerFromChildren {
+  /** The trigger's `aria-label`, else its `title`. */
+  label?: string;
+  id?: string;
+  testID?: string;
+  disabled?: boolean;
+  /** The `SelectValue`'s placeholder, as text. */
+  placeholder?: string;
+  /** The trigger's classes (the web styles its trigger with them). */
+  className?: string;
+}
+
+/**
+ * The web puts the control's name, id and placeholder on the trigger
+ * (`<SelectTrigger aria-label id><SelectValue placeholder/></SelectTrigger>`).
+ * The markers render nothing here, so the parent `Select`, which draws the
+ * real trigger, reads them off the first `SelectTrigger` it is given.
+ */
+export function triggerFromChildren(
+  children: React.ReactNode
+): TriggerFromChildren {
+  let found: TriggerFromChildren = {};
+  let done = false;
+  const walk = (node: React.ReactNode): void => {
+    React.Children.forEach(node, child => {
+      if (done || !React.isValidElement(child)) return;
+      const name = displayNameOf(child);
+      const props = child.props as {
+        children?: React.ReactNode;
+        'aria-label'?: string;
+        accessibilityLabel?: string;
+        title?: string;
+        id?: string;
+        testID?: string;
+        disabled?: boolean;
+        className?: string;
+        placeholder?: React.ReactNode;
+      };
+      if (name === 'SelectTrigger') {
+        done = true;
+        let placeholder: string | undefined;
+        React.Children.forEach(props.children, inner => {
+          if (
+            React.isValidElement(inner) &&
+            displayNameOf(inner) === 'SelectValue'
+          ) {
+            const text = textOf(
+              (inner.props as { placeholder?: React.ReactNode }).placeholder
+            );
+            if (text) placeholder = text;
+          }
+        });
+        found = {
+          label: props['aria-label'] ?? props.accessibilityLabel ?? props.title,
+          id: props.id,
+          testID: props.testID,
+          disabled: props.disabled,
+          placeholder,
+          className: props.className,
+        };
+        return;
+      }
+      if (name === 'SelectContent') return;
+      walk(props.children);
+    });
+  };
+  walk(children);
+  return found;
 }
 
 /*

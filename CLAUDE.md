@@ -51,6 +51,113 @@ export (`src/index.ts`). This is one library, not a monorepo of sub-packages.
   `e.preventDefault()` cancels it as on web. (`pressProps` below still takes
   the combined handler: `pressProps(pressHandler(onClick, onPress), disabled)`.)
 
+- **Props shared with the web are declared here under the web's name and
+  type text**, or `@sudobility/ui`'s generated contract leaves them out. A
+  web prop with no meaning here is accepted and ignored, with a comment
+  (`title`, `data`, `keepFocus`, `as`, `min`/`max`, `aria-controls`).
+  `lib/element-props.ts` holds `DataAttributes`, `DynamicStyle`
+  (`dynamicStyle`: data-driven inline style) and `ElementSize` (`onResize`).
+  Services with the web's signatures: `lib/platform-services.ts`,
+  `lib/file-services.ts` (an app registers `saveFile` / `pickFile` with
+  `setFileServices`), `lib/keyboard-shortcut.tsx` (desktop only, and only
+  inside a `KeyboardShortcutRoot`), `lib/outside-press.tsx`
+  (`OutsidePressLayer`). The `*.shared.ts` files are byte-identical copies of
+  the web package's. A new hook or function also needs its name in
+  `ui/scripts/gen-contract.mjs` (`values` / `types` of `components`).
+- **Third round (1.0.168)**, same rules. `lib/element-props.ts`:
+  `DynamicStyle` also carries the font, a string `lineHeight` (a plain
+  number in it is points, other units are dropped), per-edge border colours
+  and `position` (`dynamicViewStyle` drops the text keys); `ElementHandle`
+  (`Box handle`: focus on desktop, `measure()` through `measureInWindow`;
+  `viewOf` gets the view back for `DragSurface relativeTo`), `InputHandle`
+  (`Input` / `TextArea` `handle`: focus, blur, select all), `PressPoint`
+  (`Box onPressAt`: measured in the window when pressed), `WindowPoint`.
+  A handle is a `handle` prop, never `ref` (the generator leaves `ref` out).
+  `lib/window-size.ts` (`useWindowDimensions`, `PixelRatio`),
+  `lib/image-services.ts` (no canvas here: `cropImageTiles` rejects unless
+  the app registered one with `setImageServices`), `OutsidePressBox` (the
+  `OutsidePressLayer` under a view), `ui/PersistentFileInput` (no element:
+  `open` calls the registered `pickFile`, `undefined` without one),
+  `ui/Markdown` (drawn with `Text` / `Box` / `Image` / `Pressable` from the
+  tree of `lib/markdown.shared.ts`; raw HTML is always text),
+  `ui/GraphSurface` (nested scroll views, positioned pressables,
+  react-native-svg edges; zoom by its buttons and `fitView` only),
+  `ui/CodeBlock` (twin of the web's `core/CodeBlock` without `filename`).
+- **Web-only props are accepted and ignored with a comment** in the third
+  round too: `Checkbox native`, `Input step` / `title` /
+  `stopPressPropagation` / `onDoubleClick`, `SelectTrigger onKeyDown`,
+  `SelectContent onCloseAutoFocus`, `ActionMenu anchor` / `testID`,
+  `ReorderList as` / `axis` / `group`, `ReorderItem` drag callbacks and
+  class names, `DragSurface stopPropagation` / `as` / `title`,
+  `OutsidePressBox pressEvent`. `BoxRole` `listbox` is announced as a list
+  and `search` as the `search` accessibility role.
+- **Also in 1.0.168 (gaps reported by `music_ui`)**: `DynamicStyle`
+  `translateX` / `translateY` / `scale` / `rotate` (become the `transform`
+  array) and `boxShadow` (passed on; drawn on the new architecture only);
+  `Pressable` `aria-busy`, `aria-description` (the hint), `ripple` (Android
+  borderless ripple), and `onPointerCancel` / `capturePointer` / `as`
+  accepted and ignored; `Spinner` `tone='ink'` + `color`, `pixelSize`,
+  `aria-hidden`; `Button handle` (an `ElementHandle`); `Box` `aria-value*`; `ScrollArea` `handle`
+  (`scrollTo`), `onScroll`, `onResize`, `scrollEnabled`, `bounces`;
+  `Input` `multiline` / `numberOfLines`; `SheetSelector` `aria-label` and
+  `size` (ignored); `SvgPath fillRule`, `SvgText` `fontStyle` /
+  `fontFamily`, `SvgEllipse`; the compositional `Select` applies its
+  `SelectTrigger`'s `className` to the control. `ui/NativeSelect` is
+  `Select` over flattened options (group headings not drawn); `ui/Reveal`
+  fades and slides its block and unmounts it when closed (JS driver: the
+  native one left it invisible on macOS). `Reveal` is not
+  `interaction/Collapsible`, which owns a trigger.
+- **Fourth round (1.0.169)**: `GraphSurface` pinches with two fingers
+  (`zoomable`; plain touch events on the surface, the two scroll views held
+  still meanwhile, no gesture library — unproven on a device), draws a
+  `minimap` (bottom-right, no touch), reports `onViewChange` and takes a
+  `handle` (`GraphSurfaceHandle`); `doubleClickZoom` is ignored.
+  `ActionMenu`: `onClose(reason)`, `aria-label` and `itemClassName` on the
+  drawn card, `density` / `passThrough` ignored; a `MenuPresenter` gets the
+  anchor's `ElementBox` third. `Switch aria-label` is passed on as
+  `accessibilityLabel`. `ScrollArea centerContent` (`flexGrow: 1` +
+  `justifyContent: 'center'` on the content container). `Box` with a
+  `handle` or `onPressAt` is `collapsable={false}` (a flattened view cannot
+  be measured). `Text pressRole='none'` (no link role). `CodeBlock`
+  `copyIcon` / `copiedIcon` / `emptyText`. Accepted and ignored:
+  `ReorderItem dropMarker`, the event of `Pressable onPointerCancel`
+  (never called here). Types `ElementBox`, `PressModifiers`.
+- **Wallet screens (1.0.170)**, shared through
+  `@sudobility/ui/components/web3`: `src/web3` takes the web's props.
+  `WalletIcon` takes `wallet` (the display name; `provider` is a
+  deprecated override) and `connector` (its `icon` is drawn when it is a
+  raster image, else the glyph: React Native's image view draws no SVG);
+  `className` is the icon's box, or the row with `showLabel`;
+  `iconBasePath` is ignored. `WalletOption.onClick` and
+  `WalletMenuItem.onClick` are `() => void` and required (`onPress` stays
+  as the deprecated alias); `WalletMenuItem.icon` is a component;
+  `WalletVerifyScreen chainType` and `WalletDropdownMenu authStatus` /
+  `chainType` take the enums of `@sudobility/types` or their string
+  values. `WalletEnvironment.ts`: `detectWalletEnvironment()` answers
+  "no extensions, no browser wallet" unless the app registered a detector
+  with `setWalletEnvironmentDetector` (same names and signatures as the
+  web package, which reads the browser). Tests that draw the kit's own
+  pieces under a domain folder rebuild `../../index` from the real
+  modules (`web3/__tests__/wallet-screens.test.tsx`): `jest.mocks.cjs`
+  replaces the root with a stand-in.
+- **`ActionMenu` is the system alert, except with an element anchor**: a
+  `Box handle` ref as `anchor` draws a card in a transparent `Modal`
+  against that element (`placement`, `align`, `subject`, `hint`, ticked
+  `selected` entries, disabled ones dimmed), or calls the presenter an app
+  registered with `setMenuPresenter` (macOS's own pop-up menu;
+  `onPresenterError` when it rejects). A point anchor is still ignored.
+- **`ReorderList hideMoveButtons`** (or `ReorderItem draggable={false}`)
+  renders the item as its content alone: a `Pressable` when it has
+  `onClick` / `onContextMenu` (long press, with the touch's window point),
+  else a `View`; `columns` wraps each item in a box of that share of the
+  width (`columnClassName`).
+- **`SwipeActions` uses react-native-gesture-handler 2's `Swipeable`**; with
+  version 3 (which removed it) it renders the row alone.
+- **A compositional `Select` reads its `SelectTrigger` child** for the
+  accessible name (`aria-label`, else `title`), `id`, `testID`, `disabled`,
+  and the `SelectValue`'s `placeholder` (`triggerFromChildren`): the markers
+  render nothing themselves.
+
 ## Cross-cutting rules (each pinned by a test; do not relearn them)
 
 - **A touchable wires `onPress` AND `onAccessibilityTap` — spread

@@ -10,6 +10,32 @@ import {
 } from 'react-native';
 import { cn } from '../../lib/utils';
 
+/**
+ * The paddings and spacing of a list's content, as numbers of points: the
+ * part of a `ViewStyle` the web `LazyFlatList` also understands, so shared
+ * code writes one object.
+ */
+export interface LazyListPaddings {
+  padding?: number;
+  paddingTop?: number;
+  paddingBottom?: number;
+  paddingLeft?: number;
+  paddingRight?: number;
+  paddingHorizontal?: number;
+  paddingVertical?: number;
+  gap?: number;
+  flexGrow?: number;
+  /** Where the content sits along the scroll axis (a centred empty state). */
+  justifyContent?: 'flex-start' | 'center' | 'flex-end';
+}
+
+/**
+ * What `contentContainerStyle` takes: the paddings the web shares, or any
+ * React Native view style. (The web package exports the same name for the
+ * paddings alone.)
+ */
+export type LazyListContentStyle = LazyListPaddings | StyleProp<ViewStyle>;
+
 export interface LazyFlatListProps<T> {
   /** List items. */
   items: T[];
@@ -42,7 +68,12 @@ export interface LazyFlatListProps<T> {
   /** Class for the outer container. */
   className?: string;
   /** Style for the content container. */
-  contentContainerStyle?: StyleProp<ViewStyle>;
+  contentContainerStyle?: LazyListContentStyle;
+  /**
+   * With `numColumns` above 1: the space between columns and between rows,
+   * in points.
+   */
+  gap?: number;
   /** Overscan used to tune windowing. Default 5. */
   overscan?: number;
 }
@@ -84,8 +115,16 @@ export function LazyFlatList<T>({
   horizontal = false,
   className,
   contentContainerStyle,
+  gap,
   overscan = 5,
 }: LazyFlatListProps<T>) {
+  const columnWrapperStyle = React.useMemo(
+    () =>
+      numColumns > 1 && gap !== undefined
+        ? { gap, marginBottom: gap }
+        : undefined,
+    [numColumns, gap]
+  );
   const renderRow = React.useCallback(
     ({ item, index }: ListRenderItemInfo<T>) => <>{renderItem(item, index)}</>,
     [renderItem]
@@ -119,6 +158,9 @@ export function LazyFlatList<T>({
   return (
     <View className={cn('flex-1', className)}>
       <FlatList
+        // A change of column count needs a new list (FlatList refuses it).
+        key={numColumns > 1 ? `grid-${numColumns}` : 'list'}
+        columnWrapperStyle={columnWrapperStyle}
         data={items}
         renderItem={renderRow}
         keyExtractor={keyExtractor}
@@ -135,7 +177,7 @@ export function LazyFlatList<T>({
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
           ) : undefined
         }
-        contentContainerStyle={contentContainerStyle}
+        contentContainerStyle={contentContainerStyle as StyleProp<ViewStyle>}
         showsVerticalScrollIndicator={!horizontal}
         showsHorizontalScrollIndicator={horizontal}
         // Lazy-rendering defaults: render a screenful first, fill in the rest

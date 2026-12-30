@@ -19,6 +19,12 @@ import {
   type WebPointerEvent,
 } from '../../lib/web-events';
 import { extractTextColorClasses } from '../../lib/text-color';
+import {
+  elementHandle,
+  type DataAttributes,
+  type ElementHandle,
+  type MeasurableView,
+} from '../../lib/element-props';
 
 /**
  * What each size needs added to reach the minimum touch target.
@@ -115,7 +121,12 @@ export interface ButtonProps
    */
   href?: string;
   /** Web only (`<a download>`); accepted for parity. */
-  download?: boolean;
+  download?: boolean | string;
+  /**
+   * A handle on the button: focus on demand (macOS, Windows), its window box,
+   * and the ref an `ActionMenu anchor` takes. Any React ref.
+   */
+  handle?: React.Ref<ElementHandle>;
   /**
    * The web's form-button type. A no-op on React Native, which has no
    * forms: a `'submit'` button does not submit anything, so do the work in
@@ -137,6 +148,17 @@ export interface ButtonProps
    * checked accessibility state (`'mixed'` stays mixed).
    */
   'aria-pressed'?: boolean | 'true' | 'false' | 'mixed';
+  /** The web's tooltip. React Native has none: accepted and ignored. */
+  title?: string;
+  /**
+   * Web: keeps keyboard focus where it is on a pointer press. A React
+   * Native press never moves focus: accepted for parity.
+   */
+  keepFocus?: boolean;
+  /** Web only (which popup it opens); accepted for parity. */
+  'aria-haspopup'?: boolean | 'menu' | 'listbox' | 'dialog';
+  /** The web's `data-*` attributes; ignored. */
+  data?: DataAttributes;
 }
 
 /** The web's `boolean | 'true' | 'false'` as a boolean. */
@@ -175,14 +197,33 @@ export const Button = React.forwardRef<
       children,
       href,
       download: _download,
+      handle,
       type: _type,
       'aria-expanded': ariaExpanded,
       'aria-controls': _ariaControls,
       'aria-pressed': ariaPressed,
+      title: _title,
+      keepFocus: _keepFocus,
+      'aria-haspopup': _ariaHaspopup,
+      data: _data,
       ...props
     },
-    ref
+    forwardedRef
   ) => {
+    const view = React.useRef<MeasurableView | null>(null);
+    const ref = React.useCallback(
+      (node: React.ElementRef<typeof Pressable> | null) => {
+        view.current = node as unknown as MeasurableView | null;
+        if (typeof forwardedRef === 'function') forwardedRef(node);
+        else if (forwardedRef) forwardedRef.current = node;
+      },
+      [forwardedRef]
+    );
+    React.useImperativeHandle(
+      handle,
+      () => elementHandle(() => view.current),
+      []
+    );
     const { isDisabled, showSpinner } = useButtonState(loading, disabled);
     const expanded = booleanish(ariaExpanded);
     const pressed =

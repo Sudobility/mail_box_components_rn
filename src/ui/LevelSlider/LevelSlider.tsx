@@ -29,6 +29,10 @@ export type LevelSliderProps = {
   /** Fired once on release, for work too expensive to do per frame. */
   onSlidingComplete?: (value: number) => void;
   className?: string;
+  /** The control's id (its `nativeID`). */
+  id?: string;
+  /** The value in words, announced instead of the number. */
+  'aria-valuetext'?: string;
 };
 
 function BaseSlider({
@@ -41,6 +45,8 @@ function BaseSlider({
   onChange,
   onSlidingComplete,
   className,
+  id,
+  'aria-valuetext': valueText,
   filled,
 }: LevelSliderProps & { filled: boolean }) {
   const primary = useThemeColor('primary');
@@ -49,6 +55,10 @@ function BaseSlider({
     <View className={className}>
       <NativeSlider
         accessibilityLabel={label}
+        nativeID={id}
+        {...(valueText !== undefined
+          ? { accessibilityValue: { text: valueText } }
+          : {})}
         value={value}
         minimumValue={min}
         maximumValue={max}

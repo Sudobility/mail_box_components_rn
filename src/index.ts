@@ -13,6 +13,74 @@ export {
   shareContent,
 } from './lib/platform-services';
 export type { OpenUrlOptions, ShareContent } from './lib/platform-services';
+// Platform services with one interface on web and React Native.
+export {
+  KeyboardShortcutRoot,
+  matchesShortcut,
+  useKeyboardShortcut,
+} from './lib/keyboard-shortcut';
+export type {
+  KeyEventLike,
+  KeyboardShortcutEvent,
+  KeyboardShortcutOptions,
+  KeyboardShortcutRootProps,
+  MatchShortcutOptions,
+} from './lib/keyboard-shortcut';
+export {
+  OutsidePressBox,
+  OutsidePressLayer,
+  useOutsidePress,
+} from './lib/outside-press';
+export type {
+  OutsidePressBoxProps,
+  OutsidePressLayerProps,
+  OutsidePressOptions,
+  OutsidePressRef,
+} from './lib/outside-press';
+export {
+  bytesToUri,
+  canPickFile,
+  canSaveFile,
+  pickFile,
+  saveFile,
+  setFileServices,
+} from './lib/file-services';
+export type {
+  FileServices,
+  PickFileOptions,
+  PickedFile,
+  SaveFileOptions,
+} from './lib/file-services';
+export { getPixelRatio, useWindowSize } from './lib/window-size';
+export {
+  canCropImage,
+  cropImageTiles,
+  setImageServices,
+} from './lib/image-services';
+export type {
+  CropImageTilesOptions,
+  ImageServices,
+} from './lib/image-services';
+export { PersistentFileInput } from './ui/PersistentFileInput';
+export type { PersistentFileInputProps } from './ui/PersistentFileInput';
+export { DropZone } from './ui/DropZone';
+export type { DropZoneProps } from './ui/DropZone';
+export { PasteArea } from './ui/PasteArea';
+export type { PasteAreaProps } from './ui/PasteArea';
+export type {
+  DataAttributes,
+  DynamicStyle,
+  ElementBox,
+  ElementHandle,
+  ElementKeyEvent,
+  ElementSize,
+  InputHandle,
+  PressModifiers,
+  PressPoint,
+  ScrollAreaHandle,
+  ScrollOffset,
+  WindowPoint,
+} from './lib/element-props';
 export { MIN_TOUCH_TARGET, touchSlop } from './lib/touch-target';
 export type { HitSlop } from './lib/touch-target';
 /*
@@ -102,6 +170,24 @@ export * from './ui/Flex';
 export * from './ui/Stack';
 export * from './ui/RowColumn';
 export * from './ui/Pressable';
+export * from './ui/RadioGroup';
+export * from './ui/SwipeActions';
+export * from './ui/ActionMenu';
+// Cross-platform primitives with web twins of the same props: a disclosure,
+// vector elements, a drag surface, a reorderable list.
+export * from './ui/Disclosure';
+// A prose renderer (its parser is `lib/markdown.shared.ts`), a pannable
+// node graph and a code block, twins of the web's.
+export * from './ui/Markdown';
+export * from './lib/markdown.shared';
+export * from './ui/GraphSurface';
+export * from './ui/CodeBlock';
+// The platform's own select, and a block that animates its own show / hide.
+export * from './ui/NativeSelect';
+export * from './ui/Reveal';
+export * from './ui/Svg';
+export * from './ui/DragSurface';
+export * from './ui/ReorderList';
 export * from './ui/Image';
 export * from './ui/Divider';
 export * from './ui/Separator';

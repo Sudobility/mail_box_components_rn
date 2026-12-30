@@ -9,7 +9,8 @@ import {
 import { cn } from '../index';
 import { pressProps } from '../index';
 import { colors, textVariants } from '@sudobility/design';
-import { WalletIcon, type WalletProvider } from './WalletIcon';
+import type { ChainType } from '@sudobility/types';
+import { WalletIcon } from './WalletIcon';
 
 export interface WalletVerifyScreenLabels {
   // Header
@@ -33,8 +34,8 @@ export interface WalletVerifyScreenLabels {
 export interface WalletVerifyScreenProps extends Omit<ViewProps, 'children'> {
   /** Connected wallet address */
   walletAddress: string;
-  /** Chain type (evm or solana) */
-  chainType: 'evm' | 'solana';
+  /** Chain type: the `ChainType` of `@sudobility/types`, or its value. */
+  chainType: ChainType | 'evm' | 'solana';
   /** Name of the connected wallet provider (e.g., "MetaMask", "Phantom") */
   walletProvider?: string;
   /** Connector object for WalletIcon (optional, for EVM wallets) */
@@ -55,17 +56,6 @@ export interface WalletVerifyScreenProps extends Omit<ViewProps, 'children'> {
   children?: React.ReactNode;
 }
 
-const getProviderFromName = (name: string): WalletProvider => {
-  const lower = name.toLowerCase();
-  if (lower.includes('metamask')) return 'metamask';
-  if (lower.includes('walletconnect')) return 'walletconnect';
-  if (lower.includes('coinbase')) return 'coinbase';
-  if (lower.includes('rainbow')) return 'rainbow';
-  if (lower.includes('phantom')) return 'phantom';
-  if (lower.includes('trust')) return 'trust';
-  return 'generic';
-};
-
 /**
  * WalletVerifyScreen - "Verify Your Wallet" signing UI (React Native)
  *
@@ -76,9 +66,7 @@ export const WalletVerifyScreen: React.FC<WalletVerifyScreenProps> = ({
   walletAddress,
   chainType,
   walletProvider,
-  // walletConnector is accepted for API parity with the web source; the RN
-  // WalletIcon derives its glyph from the provider name instead of a URL icon.
-  walletConnector: _walletConnector,
+  walletConnector,
   isSigning,
   error,
   onSign,
@@ -117,7 +105,10 @@ export const WalletVerifyScreen: React.FC<WalletVerifyScreenProps> = ({
             colors.component.card.error.dark
           )}
         >
-          <Text className={cn('text-sm', colors.component.alert.error.icon)}>
+          <Text
+            accessibilityRole='alert'
+            className={cn('text-sm', colors.component.alert.error.icon)}
+          >
             {error}
           </Text>
         </View>
@@ -138,8 +129,10 @@ export const WalletVerifyScreen: React.FC<WalletVerifyScreenProps> = ({
         <View className='flex-row items-center gap-2'>
           {walletProvider ? (
             <WalletIcon
-              provider={getProviderFromName(walletProvider)}
+              wallet={walletProvider}
+              connector={walletConnector}
               size='sm'
+              className='w-5 h-5'
             />
           ) : null}
           <Text className={textVariants.web3.address()}>{walletAddress}</Text>
