@@ -114,7 +114,13 @@ export (`src/index.ts`). This is one library, not a monorepo of sub-packages.
   `handle` (`GraphSurfaceHandle`); `doubleClickZoom` is ignored.
   `ActionMenu`: `onClose(reason)`, `aria-label` and `itemClassName` on the
   drawn card, `density` / `passThrough` ignored; a `MenuPresenter` gets the
-  anchor's `ElementBox` third. `Switch aria-label` is passed on as
+  anchor's `ElementBox` third; `escapeScope` (the web's Escape reach) is
+  ignored. `Dropdown triggerLabel` names its trigger (default
+  `'Open menu'`); `WalletDropdownMenu` passes what the trigger shows (the
+  display name, the status label and the chain badge's text), as the web's
+  button is named by its content. `CodeBlock`'s check-mark timer restarts
+  on a second copy and is cleared on unmount, and a copy that resolves
+  after unmount starts none. `Switch aria-label` is passed on as
   `accessibilityLabel`. `ScrollArea centerContent` (`flexGrow: 1` +
   `justifyContent: 'center'` on the content container). `Box` with a
   `handle` or `onPressAt` is `collapsable={false}` (a flattened view cannot

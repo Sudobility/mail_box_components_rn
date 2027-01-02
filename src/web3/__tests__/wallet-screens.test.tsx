@@ -295,7 +295,11 @@ describe('WalletDropdownMenu', () => {
     );
     expect(screen.getByText('0x1234...5678')).toBeTruthy();
     expect(screen.getByText('Checked')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('Open menu'));
+    // Named as the web's trigger is: by the wallet, its status and chain.
+    expect(screen.queryByLabelText('Open menu')).toBeNull();
+    const trigger = screen.getByLabelText('0x1234...5678 Checked EVM');
+    expect(trigger.props.accessibilityRole).toBe('button');
+    fireEvent.press(trigger);
     expect(screen.getAllByRole('menuitem')).toHaveLength(2);
     expect(screen.getByText('ICON')).toBeTruthy();
     fireEvent.press(screen.getByText('Copy'));
@@ -313,5 +317,6 @@ describe('WalletDropdownMenu', () => {
     );
     expect(screen.getByText('Connected')).toBeTruthy();
     expect(screen.queryByText('EVM')).toBeNull();
+    expect(screen.getByLabelText('0x1234...5678 Connected')).toBeTruthy();
   });
 });

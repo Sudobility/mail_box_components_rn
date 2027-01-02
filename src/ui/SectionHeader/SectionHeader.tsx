@@ -44,9 +44,15 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
 }) => {
   return (
     <View className={cn('p-4 border-b border-border', className)}>
-      <View className='flex-row items-center justify-between'>
-        <Text className='text-lg font-semibold text-foreground'>{title}</Text>
-        <View className='flex-row items-center gap-2'>
+      {/* Fixed row height so headers line up whether or not they show the add button or spinner (as on the web) */}
+      <View className='h-7 flex-row items-center justify-between'>
+        <Text
+          numberOfLines={1}
+          className='min-w-0 flex-1 text-lg font-semibold text-foreground'
+        >
+          {title}
+        </Text>
+        <View className='flex-shrink-0 flex-row items-center gap-2'>
           {loading && (
             <ActivityIndicator size='small' className='text-primary' />
           )}
@@ -54,7 +60,7 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
           {onAdd && (
             <Pressable
               {...pressProps(onAdd)}
-              className='p-2 rounded active:bg-muted'
+              className='items-center justify-center p-2 rounded active:bg-muted'
               accessibilityRole='button'
               accessibilityLabel={addButtonLabel}
             >

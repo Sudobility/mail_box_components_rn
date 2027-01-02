@@ -135,6 +135,11 @@ export interface ActionMenuProps {
   placement?: 'below' | 'above';
   align?: 'start' | 'end';
   /**
+   * Where the web hears Escape (`'document'`, its default, or `'menu'`).
+   * Ignored: the menu is modal here and the back button closes it.
+   */
+  escapeScope?: 'document' | 'menu';
+  /**
    * A registered `MenuPresenter` failed to show the menu ; `onClose`
    * follows.
    */
@@ -213,6 +218,7 @@ export const ActionMenu: React.FC<ActionMenuProps> = ({
   density: _density,
   itemClassName,
   passThrough: _passThrough,
+  escapeScope: _escapeScope,
 }) => {
   // The latest props, read when an entry is pressed: the menu outlives the
   // render that opened it.

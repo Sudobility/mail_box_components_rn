@@ -9,6 +9,7 @@ import {
   type DropdownItem,
   type ChainType,
 } from '../index';
+import { chainBadgeLabel } from '../ui/ChainBadge/ChainBadge';
 import { textVariants } from '@sudobility/design';
 import type {
   AuthStatus,
@@ -111,6 +112,16 @@ export const WalletDropdownMenu: React.FC<WalletDropdownMenuProps> = ({
   const formattedAddress = formatAddress(walletAddress);
   const display = displayName || formattedAddress;
 
+  // The web's trigger is a button named by what it shows: the wallet, its
+  // status and its chain. The same here, instead of the kit's "Open menu".
+  const triggerLabel = [
+    display,
+    statusLabel,
+    chainType !== 'unknown' ? chainBadgeLabel(chainType as ChainType) : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   const items: DropdownItem[] = menuItems.map(item => ({
     id: item.id,
     label: item.label,
@@ -125,11 +136,11 @@ export const WalletDropdownMenu: React.FC<WalletDropdownMenuProps> = ({
     <Dropdown
       items={items}
       align={align}
+      triggerLabel={triggerLabel}
       trigger={
         // The kit's Dropdown wraps `trigger` in its own Pressable that opens
         // the menu, so this is a plain layout container.
         <View
-          accessibilityLabel='Wallet menu'
           className={cn(
             'flex-row items-center gap-2 px-3 py-2 rounded-lg',
             className

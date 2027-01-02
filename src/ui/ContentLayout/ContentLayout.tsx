@@ -9,12 +9,13 @@ import {
 import { cn } from '../../lib/utils';
 
 /**
- * Style of the scroll content: a React Native style, or a plain style object
- * (`{ paddingBottom: 24 }`), the type web's `ContentLayout` takes too, so
- * shared code can pass one to either platform.
+ * Style of the scroll content: a React Native style (a `ViewStyle`, such as
+ * the host's safe-area scroll insets, or any `StyleProp`), or the style
+ * object shared code holds. The web's `ContentLayout` and `@sudobility/ui`'s
+ * contract type theirs as `object` (they cannot name React Native's types),
+ * so any object is taken here too and handed to the `ScrollView` as is.
  */
-export type ContentContainerStyle =
-  StyleProp<ViewStyle> | { [key: string]: string | number | undefined };
+export type ContentContainerStyle = StyleProp<ViewStyle> | object;
 
 export interface ContentLayoutProps {
   /**

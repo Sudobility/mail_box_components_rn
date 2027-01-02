@@ -52,6 +52,12 @@ export interface DropdownProps {
   className?: string;
   /** Variant style */
   variant?: 'default' | 'bordered';
+  /**
+   * The accessible name of the pressable around `trigger`. Default
+   * `'Open menu'`. Give it what the trigger shows when that says more (the
+   * web's trigger is named by its content).
+   */
+  triggerLabel?: string;
 }
 
 /**
@@ -77,6 +83,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
   align = 'right',
   className,
   variant = 'default',
+  triggerLabel = 'Open menu',
 }) => {
   const iconColor = useIconColor('foreground');
   const [isOpen, setIsOpen] = useState(false);
@@ -135,7 +142,7 @@ export const Dropdown: React.FC<DropdownProps> = ({
           variant === 'bordered' && 'border border-border rounded-md px-3 py-2'
         )}
         accessibilityRole='button'
-        accessibilityLabel='Open menu'
+        accessibilityLabel={triggerLabel}
         accessibilityState={{ expanded: isOpen }}
       >
         {trigger}

@@ -49,6 +49,11 @@ const chainMeta: Record<ChainType, { label: string; emoji: string }> = {
   cosmos: { label: 'ATOM', emoji: '⚛' },
 };
 
+/** The text a chain's badge shows (`'EVM'`, `'SOL'`, …). */
+export function chainBadgeLabel(chainType: ChainType): string {
+  return chainMeta[chainType]?.label ?? '';
+}
+
 const sizeConfig = {
   sm: {
     padding: 'px-1.5 py-0.5',

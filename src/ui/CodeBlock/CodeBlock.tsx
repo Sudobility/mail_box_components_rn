@@ -66,12 +66,17 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
 }) => {
   const [copied, setCopied] = React.useState(false);
   const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  React.useEffect(
-    () => () => {
+  // The check mark's two seconds: one timer, restarted by a second copy and
+  // cleared on unmount (a copy that resolves after unmount starts none).
+  const mounted = React.useRef(true);
+  React.useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
       if (timer.current !== null) clearTimeout(timer.current);
-    },
-    []
-  );
+      timer.current = null;
+    };
+  }, []);
 
   const copy = async () => {
     if (!code) return;
@@ -81,9 +86,14 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
       // No clipboard here: the code stays selectable.
       return;
     }
-    setCopied(true);
-    if (timer.current !== null) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(false), 2000);
+    if (mounted.current) {
+      setCopied(true);
+      if (timer.current !== null) clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        timer.current = null;
+        setCopied(false);
+      }, 2000);
+    }
     onCopy?.();
   };
 
